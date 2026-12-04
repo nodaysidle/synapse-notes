@@ -167,7 +167,7 @@ export async function distill(
 }
 
 const IMAGE_STYLE =
-  "Flat risograph print illustration in two ink colours, acid lime (#C8FF00) and warm off-white, on a near-black charcoal ground. Bold simplified shapes, visible paper grain and slight misregistration. A single centred subject with generous empty space around it. No text, no letters, no people.";
+  "Flat risograph print illustration in two ink colours, pale celadon green (#AED1A4) and rufous red (#AC0E0E), on a deep dark green (#15372C) ground. The subject is drawn mostly in celadon, with rufous for one small detail. Bold simplified shapes, visible paper grain and slight misregistration. A single centred subject with generous empty space around it. No text, no letters, no people.";
 
 export function imagePrompt(subject: string, hasStyleAnchor: boolean): string {
   const anchor = hasStyleAnchor

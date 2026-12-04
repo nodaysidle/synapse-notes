@@ -190,7 +190,7 @@ async function transcribe(caller: Caller, note: NoteRow): Promise<string> {
     return result.value.text;
   } catch (error) {
     console.error("Transcription failed:", errorMessage(error));
-    throw new NoteError("Transcription failed. Your recording is safe; try again.");
+    throw new NoteError("Your recording could not be transcribed. It is safe. Try again.");
   }
 }
 
@@ -289,7 +289,7 @@ async function run(caller: Caller, note: NoteRow, mode: Mode): Promise<void> {
         // falls back to the plain card below, so it is never left untitled.
         if (mode !== "full") {
           throw new NoteError(
-            "The card could not be written just now. Try again.",
+            "This note could not be written up just now. Try again.",
           );
         }
       }
@@ -333,7 +333,7 @@ async function run(caller: Caller, note: NoteRow, mode: Mode): Promise<void> {
     if (embedded.status === "rejected") {
       console.error("Embedding failed:", errorMessage(embedded.reason));
       throw new NoteError(
-        "The note was saved but could not be indexed for search. Try again.",
+        "The note was saved, but search cannot find it yet. Try again.",
       );
     }
     if (painted.status === "rejected") {
@@ -372,7 +372,7 @@ async function run(caller: Caller, note: NoteRow, mode: Mode): Promise<void> {
       processing_stage: null,
       processing_error: error instanceof NoteError
         ? error.message
-        : "Something went wrong while processing this note. Try again.",
+        : "This note could not be written up. Try again.",
     }).catch((saveError) =>
       console.error("Could not record the failure:", errorMessage(saveError))
     );
