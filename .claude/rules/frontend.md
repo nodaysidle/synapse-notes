@@ -1,3 +1,8 @@
+---
+paths:
+  - "frontend/**"
+---
+
 # frontend
 
 - Android Capacitor only for mobile chrome fixes in this tree: hardware/gesture Back is handled by `src/hooks/useAndroidBackButton.ts` (exit only from Home). Bottom tab `NavLink`s use `replace` so tab switches do not stack a back trap.

@@ -1,3 +1,8 @@
+---
+paths:
+  - "supabase/**"
+---
+
 # supabase
 
 - Route all AI inference through OpenRouter from Edge Functions; never expose `OPENROUTER_API_KEY` to the frontend. Keep shared OpenRouter request and embedding behavior in `functions/_shared/openrouter.ts`.

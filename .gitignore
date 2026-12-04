@@ -52,6 +52,12 @@ Thumbs.db
 
 # Local agent state
 .gemini/
+.loop-engineer/
+.openidea/
+.claude/settings.json
+.claude/settings.local.json
+opencode.json
+HANDOFF.md
 brain/
 .vercel/
 .vercel
