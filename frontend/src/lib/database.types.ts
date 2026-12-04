@@ -1,3 +1,6 @@
+export type NoteStatus = 'pending' | 'processing' | 'completed' | 'failed'
+export type ProcessingStage = 'transcribing' | 'distilling' | 'painting'
+
 export type Json =
   | string
   | number
@@ -66,15 +69,22 @@ export type Database = {
         Row: {
           id: string
           workspace_id: string
-          created_by: string
+          created_by: string | null
           title: string
           content: string | null
           transcript: string | null
           audio_url: string | null
           image_url: string | null
           duration: number | null
-          embedding: number[] | null
-          embedding_status: string
+          embedding: string | null
+          embedding_status: NoteStatus
+          summary: string | null
+          tags: string[]
+          action_items: string[]
+          language: string | null
+          image_subject: string | null
+          processing_stage: ProcessingStage | null
+          processing_error: string | null
           created_at: string
           updated_at: string
         }
@@ -89,7 +99,14 @@ export type Database = {
           image_url?: string | null
           duration?: number | null
           embedding?: number[] | null
-          embedding_status?: string
+          embedding_status?: NoteStatus
+          summary?: string | null
+          tags?: string[]
+          action_items?: string[]
+          language?: string | null
+          image_subject?: string | null
+          processing_stage?: ProcessingStage | null
+          processing_error?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -104,7 +121,14 @@ export type Database = {
           image_url?: string | null
           duration?: number | null
           embedding?: number[] | null
-          embedding_status?: string
+          embedding_status?: NoteStatus
+          summary?: string | null
+          tags?: string[]
+          action_items?: string[]
+          language?: string | null
+          image_subject?: string | null
+          processing_stage?: ProcessingStage | null
+          processing_error?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -159,22 +183,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      leave_workspace: {
-        Args: { workspace_id_param: string }
-        Returns: boolean
-      }
       get_my_workspace_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
-      }
-      get_workspace_by_invite_code: {
-        Args: { invite_code_param: string }
-        Returns: {
-          id: string
-          name: string
-          invite_code: string
-          created_at: string
-        }[]
       }
       create_workspace_with_member: {
         Args: {
@@ -189,22 +200,6 @@ export type Database = {
           created_at: string
         }[]
       }
-      match_notes: {
-        Args: {
-          query_embedding: number[]
-          match_workspace_id: string
-          match_count?: number
-          exclude_note_id?: string | null
-        }
-        Returns: {
-          id: string
-          title: string
-          transcript: string
-          image_url: string | null
-          created_at: string
-          similarity: number
-        }[]
-      }
     }
     Enums: {
       [_ in never]: never
@@ -216,7 +211,7 @@ export type Database = {
 }
 
 // Convenience types
-export type Workspace = Database['public']['Tables']['workspaces']['Row']
-export type WorkspaceMember = Database['public']['Tables']['workspace_members']['Row']
-export type Note = Database['public']['Tables']['notes']['Row']
-export type Tag = Database['public']['Tables']['tags']['Row']
+export type Notebook = Database['public']['Tables']['workspaces']['Row']
+export type NoteRow = Database['public']['Tables']['notes']['Row']
+/** A note as the app holds it: every column except the embedding vector. */
+export type Note = Omit<NoteRow, 'embedding'>

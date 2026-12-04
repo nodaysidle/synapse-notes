@@ -1,19 +1,15 @@
-# synapse-notes/frontend/src/components/ui/
-
-<!-- Explorer: Fill in this section with architectural understanding -->
+# src/components/ui/
 
 ## Responsibility
+The small UI kit, exported from `index.ts`.
 
-<!-- What is this folder's job in the system? -->
+## Components
+- **Button** — `primary`, `secondary`, `ghost`; sizes `sm` (48px) and `md` (52px); `loading` state.
+- **Spinner** — a labelled busy indicator.
+- **Sheet** — a bottom sheet for a short list of actions.
+- **Dialog** — a confirmation. A `destructive` dialog puts focus on Cancel.
+- **Snackbar** — `SnackbarProvider` and `useSnackbar().show(text)` for one-line messages above the bars.
 
-## Design
-
-<!-- Key patterns, abstractions, architectural decisions -->
-
-## Flow
-
-<!-- How does data/control flow through this module? -->
-
-## Integration
-
-<!-- How does it connect to other parts of the system? -->
+## Rules
+- Every tappable control is at least 48px high and wide.
+- `Sheet` and `Dialog` register with `lib/modalStack`, so Android Back closes them before it changes screen.

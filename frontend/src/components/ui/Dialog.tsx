@@ -1,16 +1,16 @@
-import { HTMLAttributes, KeyboardEvent, ReactNode, useEffect, useRef } from 'react'
+import { KeyboardEvent, ReactNode, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { pushModal } from '../../lib/modalStack'
 
-interface DialogProps extends HTMLAttributes<HTMLDivElement> {
+interface DialogProps {
   open: boolean
   onClose: () => void
   title: string
   children?: ReactNode
-  icon?: ReactNode
-  confirmLabel?: string
+  confirmLabel: string
   cancelLabel?: string
-  onConfirm?: () => void
+  onConfirm: () => void
+  /** A destructive dialog opens with Cancel focused, so Enter cannot destroy anything. */
   variant?: 'default' | 'destructive'
 }
 
@@ -19,35 +19,29 @@ export function Dialog({
   onClose,
   title,
   children,
-  icon,
-  confirmLabel = 'Confirm',
+  confirmLabel,
   cancelLabel = 'Cancel',
   onConfirm,
   variant = 'default',
-  className = '',
-  ...props
 }: DialogProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null)
-  const previouslyFocused = useRef<HTMLElement | null>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
+  const destructive = variant === 'destructive'
 
   useEffect(() => {
     if (!open) return
-    previouslyFocused.current = document.activeElement as HTMLElement | null
-    const target = containerRef.current?.querySelector<HTMLElement>('[data-dialog-confirm]')
-    ;(target ?? containerRef.current)?.focus()
-    // Android Back dismisses this dialog before popping navigation.
+    const previous = document.activeElement as HTMLElement | null
+    const selector = destructive ? '[data-dialog-cancel]' : '[data-dialog-confirm]'
+    containerRef.current?.querySelector<HTMLElement>(selector)?.focus()
     const pop = pushModal(() => onCloseRef.current())
     return () => {
-      previouslyFocused.current?.focus()
       pop()
+      previous?.focus()
     }
-  }, [open])
+  }, [open, destructive])
 
   if (!open) return null
-
-  const destructive = variant === 'destructive'
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape') {
@@ -56,16 +50,10 @@ export function Dialog({
       return
     }
     if (event.key !== 'Tab') return
-    const container = containerRef.current
-    if (!container) return
-    const focusables = Array.from(
-      container.querySelectorAll<HTMLElement>(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      )
-    ).filter((el) => !el.hasAttribute('disabled'))
-    if (!focusables.length) return
-    const first = focusables[0]
-    const last = focusables[focusables.length - 1]
+    const buttons = Array.from(containerRef.current?.querySelectorAll<HTMLElement>('button') ?? [])
+    if (buttons.length === 0) return
+    const first = buttons[0]
+    const last = buttons[buttons.length - 1]
     if (event.shiftKey && document.activeElement === first) {
       event.preventDefault()
       last.focus()
@@ -75,46 +63,39 @@ export function Dialog({
     }
   }
 
+  const action = 'min-h-[48px] min-w-[72px] rounded-full px-4 text-sm font-semibold'
+
   return createPortal(
     <div className="fixed inset-0 z-[300] flex items-center justify-center p-6">
-      <div className="absolute inset-0 bg-md3-scrim/60" aria-hidden="true" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/60" aria-hidden="true" onClick={onClose} />
       <div
         ref={containerRef}
         role={destructive ? 'alertdialog' : 'dialog'}
         aria-modal="true"
         aria-labelledby="dialog-title"
         aria-describedby="dialog-content"
-        tabIndex={-1}
         onKeyDown={handleKeyDown}
-        className={`relative w-full max-w-sm rounded-md3-2xl bg-md3-surface-container-high p-6 text-md3-on-surface shadow-elevation-3 outline-none ${className}`}
-        {...props}
+        className="relative w-full max-w-sm rounded-[1.75rem] bg-md3-surface-container-high p-6 shadow-elevation-3"
       >
-        {icon && <div className="mb-4 flex justify-center text-md3-on-surface-variant">{icon}</div>}
-        <h2 id="dialog-title" className="text-headline-small">
+        <h2 id="dialog-title" className="text-title-large text-md3-on-surface">
           {title}
         </h2>
-        <div id="dialog-content" className="mt-4 text-body-medium text-md3-on-surface-variant">
+        <div id="dialog-content" className="text-soft mt-3 text-body-medium">
           {children}
         </div>
         <div className="mt-6 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md3-xs px-3 py-2 text-label-large text-md3-primary transition-colors hover:bg-md3-primary/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
-          >
+          <button type="button" data-dialog-cancel onClick={onClose} className={`${action} text-md3-on-surface active:bg-md3-on-surface/10`}>
             {cancelLabel}
           </button>
           <button
             type="button"
             data-dialog-confirm
             onClick={() => {
-              onConfirm?.()
+              onConfirm()
               onClose()
             }}
-            className={`rounded-md3-xs px-3 py-2 text-label-large transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
-              destructive
-                ? 'text-md3-error hover:bg-md3-error/10'
-                : 'text-md3-primary hover:bg-md3-primary/10'
+            className={`${action} ${
+              destructive ? 'bg-md3-error text-md3-on-error' : 'bg-md3-primary text-md3-on-primary'
             }`}
           >
             {confirmLabel}
@@ -122,6 +103,6 @@ export function Dialog({
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   )
 }

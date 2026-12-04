@@ -1,89 +1,112 @@
 import { supabase } from './supabase'
-import { processNote } from './edgeFunctions'
+import { startProcessing } from './api'
 import { deleteAudioBlob, readAudioBlob } from './audioCache'
-import {
-  bumpUploadAttempts,
-  listPendingUploads,
-  refreshQueueListeners,
-  removeUpload,
-} from './uploadQueue'
+import { listPendingUploads, type PendingUpload, removeUpload, setActiveUpload } from './uploadQueue'
 
-const MAX_AUTO_ATTEMPTS = 10
+const RETRY_EVERY_MS = 30_000
 
 let flushing = false
+let flushAgain = false
 
-function audioExtension(mimeType: string): string {
-  const t = mimeType.toLowerCase()
-  if (t.includes('ogg')) return 'ogg'
-  if (t.includes('mp4') || t.includes('m4a')) return 'mp4'
-  if (t.includes('wav')) return 'wav'
+export function audioExtension(mimeType: string): string {
+  const type = mimeType.toLowerCase()
+  if (type.includes('ogg')) return 'ogg'
+  if (type.includes('mp4') || type.includes('m4a') || type.includes('aac')) return 'm4a'
+  if (type.includes('wav')) return 'wav'
   return 'webm'
 }
 
-async function flushOne(id: string): Promise<void> {
-  const item = listPendingUploads().find((q) => q.id === id)
-  if (!item) return
+function alreadyExists(error: { message: string }): boolean {
+  const status = (error as { statusCode?: string | number }).statusCode
+  return String(status) === '409' || /already exists|duplicate/i.test(error.message)
+}
 
-  const blob = await readAudioBlob(item.id).catch(() => null)
+/**
+ * Uploads one recording and creates its note. Both steps use the recording's
+ * own id, so if an earlier attempt got partway, this one finishes the rest
+ * instead of failing on what is already there.
+ */
+async function uploadOne(item: PendingUpload): Promise<void> {
+  const blob = await readAudioBlob(item.id)
   if (!blob) {
+    // Nothing left to send; drop the entry so it cannot block the queue.
     removeUpload(item.id)
     return
   }
 
-  try {
-    const filename = `${item.workspaceId}/${item.userId}/${item.createdAt}.${audioExtension(item.mimeType)}`
-    const { error: uploadError } = await supabase.storage
-      .from('audio')
-      .upload(filename, blob, { contentType: item.mimeType || 'audio/webm' })
-    if (uploadError) throw uploadError
+  const mimeType = item.mimeType || blob.type || 'audio/webm'
+  const path = `${item.notebookId}/${item.userId}/${item.id}.${audioExtension(mimeType)}`
+  const { error: uploadError } = await supabase.storage
+    .from('audio')
+    .upload(path, blob, { contentType: mimeType })
+  if (uploadError && !alreadyExists(uploadError)) throw uploadError
 
-    const { data: { publicUrl } } = supabase.storage.from('audio').getPublicUrl(filename)
+  const { data } = supabase.storage.from('audio').getPublicUrl(path)
+  const { error: insertError } = await supabase.from('notes').insert({
+    id: item.id,
+    workspace_id: item.notebookId,
+    created_by: item.userId,
+    title: 'New note',
+    audio_url: data.publicUrl,
+    duration: Math.round(item.duration),
+    embedding_status: 'pending',
+    created_at: new Date(item.createdAt).toISOString(),
+  })
+  // 23505: the note row is already there from an earlier attempt.
+  if (insertError && insertError.code !== '23505') throw insertError
 
-    const { data: note, error: noteError } = await supabase
-      .from('notes')
-      .insert({
-        workspace_id: item.workspaceId,
-        created_by: item.userId,
-        title: `Note - ${new Date(item.createdAt).toLocaleDateString()}`,
-        audio_url: publicUrl,
-        duration: Math.round(item.duration),
-        embedding_status: 'pending',
-      })
-      .select()
-      .single()
-    if (noteError) throw noteError
+  removeUpload(item.id)
+  await deleteAudioBlob(item.id).catch(() => {})
 
-    removeUpload(item.id)
-    await deleteAudioBlob(item.id).catch(() => {})
-
-    await processNote(note.id, blob, publicUrl).catch((err) => {
-      console.error('Background processing failed for queued note:', err)
-    })
-  } catch (err) {
-    console.error('Queued upload failed, will retry when online:', err)
-    bumpUploadAttempts(item.id)
-  }
+  // If this call is lost, the notes list starts the note again when it sees
+  // one that has been waiting.
+  await startProcessing(item.id, 'full').catch((error: unknown) => {
+    console.error('Could not start processing:', error)
+  })
 }
 
 export async function flushUploadQueue(): Promise<void> {
-  if (flushing || !navigator.onLine) return
+  if (flushing) {
+    flushAgain = true
+    return
+  }
+  if (!navigator.onLine) return
+
   flushing = true
   try {
-    const pending = listPendingUploads().filter((q) => q.attempts < MAX_AUTO_ATTEMPTS)
-    for (const item of pending) {
-      await flushOne(item.id)
-    }
+    do {
+      flushAgain = false
+      for (const item of listPendingUploads().reverse()) {
+        setActiveUpload(item.id)
+        try {
+          await uploadOne(item)
+        } catch (error) {
+          console.error('Upload failed; it will be retried:', error)
+        }
+      }
+    } while (flushAgain)
   } finally {
     flushing = false
-    refreshQueueListeners()
+    setActiveUpload(null)
   }
 }
 
+/** Keeps trying while the app is open: at start, on reconnect, on return, and on a timer. */
 export function startUploadQueueSync(): () => void {
-  const handleOnline = () => {
-    void flushUploadQueue()
+  const flush = () => void flushUploadQueue()
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') flush()
   }
-  window.addEventListener('online', handleOnline)
-  void flushUploadQueue()
-  return () => window.removeEventListener('online', handleOnline)
+  window.addEventListener('online', flush)
+  document.addEventListener('visibilitychange', onVisible)
+  const timer = window.setInterval(() => {
+    if (listPendingUploads().length > 0) flush()
+  }, RETRY_EVERY_MS)
+  flush()
+
+  return () => {
+    window.removeEventListener('online', flush)
+    document.removeEventListener('visibilitychange', onVisible)
+    window.clearInterval(timer)
+  }
 }

@@ -1,20 +1,14 @@
 # src/contexts/
 
 ## Responsibility
-React Context providers for global session state: authentication identity and the auto-bootstrapped personal workspace.
+The two pieces of app-wide state.
 
-## Design
-Two independent Context + Provider pairs, composed in `App.tsx` with `AuthProvider` wrapping `WorkspaceProvider`.
+## Contexts
+- **SessionContext** — who this phone is. On first launch it signs in anonymously and creates the notebook; afterwards it reuses the saved session. `useSessionState()` gives `starting`, `ready` or `error` plus `retry`; `useSession()` gives `{ userId, notebookId }` once ready. The ids are cached in `localStorage` so the app opens offline.
+- **NotesContext** — every note in the notebook, newest first, without embeddings. Kept live by Supabase Realtime, a reload when the app returns or reconnects, and a short poll while any note is being processed. `useNotes()` gives `{ notes, status, reload, forget }`. Also exports `isInProgress` and `withoutCard`.
 
-- **AuthContext** — Wraps Supabase `onAuthStateChange`. Exposes `user`, `session`, `loading`, `signInAnonymously()`, `signOut()`. Anonymous sign-in is the default flow (no password required).
-- **WorkspaceContext** — After auth resolves, loads the user's workspace from `workspace_members`, or auto-creates a personal "My Notes" workspace. Exposes `workspace`, `members`, `loading`.
-
-## Flow
-1. App starts → `AuthProvider` subscribes to Supabase auth state.
-2. Once `user` is set → `WorkspaceProvider` queries for existing membership.
-3. If no membership found → auto-creates a "My Notes" workspace (no join/create UI).
-4. `RequireReady` guard in `App.tsx` blocks all routes until both `authLoading` and `wsLoading` are false.
+## Rules
+- Sign-in is anonymous, so a new sign-in is a new, empty notebook. `SessionContext` never signs in again when a saved session exists but could not be confirmed, and never creates a notebook when the lookup failed.
 
 ## Integration
-- Consumed by: every page and `Layout` component
-- Depends on: `lib/supabase`, `lib/database.types`
+- Depends on: `lib/supabase`, `lib/api`, `lib/uploadQueue`.

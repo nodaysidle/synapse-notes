@@ -23,22 +23,30 @@ function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => 
   return openDatabase().then(
     (db) =>
       new Promise<T>((resolve, reject) => {
-        const tx = db.transaction(BLOB_STORE, mode)
-        const store = tx.objectStore(BLOB_STORE)
-        let result: T | undefined
-        let done = false
-        const request = run(store)
-        request.onsuccess = () => {
-          result = request.result
-          done = true
-        }
-        request.onerror = () => reject(request.error ?? new Error('Audio cache request failed'))
-        tx.oncomplete = () => {
+        // Every way out closes the connection, or a failed write would leak one.
+        const fail = (error: unknown) => {
           db.close()
-          if (done) resolve(result as T)
+          reject(error)
         }
-        tx.onerror = () => reject(tx.error ?? new Error('Audio cache transaction failed'))
-        tx.onabort = () => reject(tx.error ?? new Error('Audio cache transaction aborted'))
+        try {
+          const tx = db.transaction(BLOB_STORE, mode)
+          const request = run(tx.objectStore(BLOB_STORE))
+          let result: T | undefined
+          let done = false
+          request.onsuccess = () => {
+            result = request.result
+            done = true
+          }
+          tx.oncomplete = () => {
+            db.close()
+            if (done) resolve(result as T)
+            else reject(new Error('Audio cache request did not finish'))
+          }
+          tx.onerror = () => fail(tx.error ?? request.error ?? new Error('Audio cache transaction failed'))
+          tx.onabort = () => fail(tx.error ?? request.error ?? new Error('Audio cache transaction aborted'))
+        } catch (error) {
+          fail(error)
+        }
       })
   )
 }

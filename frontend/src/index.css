@@ -1,35 +1,14 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  /*
-   * MD3 design tokens — dark scheme (void palette) is the default.
-   * The light scheme below is INERT: it only activates when a shell opts in
-   * with the .md3-light class. :root pins color-scheme: dark so UA chrome,
-   * form controls, and scrollbars cannot flip while the light axis is added.
-   */
+  /* Material 3 tokens. The app has one scheme: near-black with acid lime. */
   :root {
     color-scheme: dark;
 
-    /* Reference typefaces */
-    --md-ref-typeface-brand: 'Inter', system-ui, -apple-system, sans-serif;
+    /* The device's own typeface (Roboto on Android): nothing to download. */
     --md-ref-typeface-plain: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-
-    /* Reference palette (scheme-independent) */
-    --md-ref-palette-primary-40: #A0CC00;
-    --md-ref-palette-primary-40-rgb: 160 204 0;
-    --md-ref-palette-neutral-80: #D0D0D8;
-    --md-ref-palette-neutral-80-rgb: 208 208 216;
-    --md-ref-palette-neutral-100: #FFFFFF;
-    --md-ref-palette-neutral-100-rgb: 255 255 255;
-    --md-ref-palette-neutral-variant: #6B6B80;
-    --md-ref-palette-neutral-variant-rgb: 107 107 128;
-    --md-ref-palette-green: #A8C430;
-    --md-ref-palette-green-rgb: 168 196 48;
-    --md-ref-palette-error-bright: #FF8A8A;
 
     /* Shape scale */
     --md-sys-shape-corner-none: 0px;
@@ -41,13 +20,10 @@
     --md-sys-shape-corner-xxl: 28px;
     --md-sys-shape-corner-full: 9999px;
 
-    /* Elevation levels 0-5 */
-    --md-sys-elevation-0: none;
+    /* Elevation */
     --md-sys-elevation-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15);
     --md-sys-elevation-2: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15);
     --md-sys-elevation-3: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
-    --md-sys-elevation-4: 0 2px 3px rgb(0 0 0 / 0.3), 0 6px 10px 4px rgb(0 0 0 / 0.15);
-    --md-sys-elevation-5: 0 4px 4px rgb(0 0 0 / 0.3), 0 8px 12px 6px rgb(0 0 0 / 0.15);
 
     /* MD3 color roles — dark scheme, derived from the void palette.
        on-surface-variant is the AA-compliant muted text token (>= 4.5:1 on
@@ -102,30 +78,11 @@
     --md-sys-color-on-error-container-rgb: 255 218 214;
     --md-sys-color-scrim: #000000;
     --md-sys-color-scrim-rgb: 0 0 0;
-
-    /* App background pattern (SVG grid derived from the primary role) */
-    --app-grid-pattern: url("data:image/svg+xml,%3Csvg width='180' height='180' viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23C8FF00' stroke-opacity='.07' stroke-width='1'%3E%3Cpath d='M18 34h48l23 25h42'/%3E%3Cpath d='M28 128h38l24-27h62'/%3E%3Cpath d='M122 18v39l27 24v61'/%3E%3Ccircle cx='18' cy='34' r='3' fill='%23C8FF00' fill-opacity='.32' stroke='none'/%3E%3Ccircle cx='131' cy='59' r='3' fill='%23F0F0F5' fill-opacity='.28' stroke='none'/%3E%3Ccircle cx='90' cy='101' r='3' fill='%236B6B80' fill-opacity='.32' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
-
-    /* MD3 type scale (composite shorthand: weight size/line-height family) */
-    --md-sys-typescale-display-large: 400 3.5625rem/4rem var(--md-ref-typeface-plain);
-    --md-sys-typescale-display-medium: 400 2.8125rem/3.25rem var(--md-ref-typeface-plain);
-    --md-sys-typescale-display-small: 400 2.25rem/2.75rem var(--md-ref-typeface-plain);
-    --md-sys-typescale-headline-large: 400 2rem/2.5rem var(--md-ref-typeface-plain);
-    --md-sys-typescale-headline-medium: 400 1.75rem/2.25rem var(--md-ref-typeface-plain);
-    --md-sys-typescale-headline-small: 400 1.5rem/2rem var(--md-ref-typeface-plain);
-    --md-sys-typescale-title-large: 400 1.375rem/1.75rem var(--md-ref-typeface-plain);
-    --md-sys-typescale-title-medium: 500 1rem/1.5rem var(--md-ref-typeface-plain);
-    --md-sys-typescale-title-small: 500 0.875rem/1.25rem var(--md-ref-typeface-plain);
-    --md-sys-typescale-body-large: 400 1rem/1.5rem var(--md-ref-typeface-plain);
-    --md-sys-typescale-body-medium: 400 0.875rem/1.25rem var(--md-ref-typeface-plain);
-    --md-sys-typescale-body-small: 400 0.75rem/1rem var(--md-ref-typeface-plain);
-    --md-sys-typescale-label-large: 500 0.875rem/1.25rem var(--md-ref-typeface-plain);
-    --md-sys-typescale-label-medium: 500 0.75rem/1rem var(--md-ref-typeface-plain);
-    --md-sys-typescale-label-small: 500 0.6875rem/1rem var(--md-ref-typeface-plain);
   }
 
   html {
     font-family: var(--md-ref-typeface-plain);
+    -webkit-text-size-adjust: 100%;
   }
 
   html,
@@ -134,604 +91,447 @@
     min-height: 100%;
     width: 100%;
     max-width: 100%;
-    overflow-x: hidden;
     overflow-x: clip;
   }
 
   body {
-    @apply bg-base text-white antialiased;
-    background-color: var(--md-sys-color-surface-container-low);
-    background-image:
-      var(--app-grid-pattern),
-      linear-gradient(rgb(var(--md-sys-color-on-surface-rgb) / 0.015) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(var(--md-sys-color-on-surface-rgb) / 0.015) 1px, transparent 1px);
-    background-size: 180px 180px, 36px 36px, 36px 36px;
-    min-height: 100vh;
-    overflow-x: hidden;
-    overflow-x: clip;
-    overscroll-behavior-x: none;
+    @apply antialiased;
+    min-height: 100dvh;
+    background: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
   }
-}
 
-/*
- * MD3 light scheme mapping — inert until a page shell adds .md3-light.
- * Every dark token is mirrored here so an opt-in cannot half-render.
- * Kept unlayered: class rules inside @layer base are stripped by Tailwind,
- * and unlayered declarations win the cascade over layered ones.
- */
-.md3-light {
-  color-scheme: light;
+  :focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 2px;
+  }
 
-  --md-sys-color-primary: #5A6B00;
-  --md-sys-color-primary-rgb: 90 107 0;
-  --md-sys-color-on-primary: #FFFFFF;
-  --md-sys-color-on-primary-rgb: 255 255 255;
-  --md-sys-color-primary-container: #E4FF71;
-  --md-sys-color-primary-container-rgb: 228 255 113;
-  --md-sys-color-on-primary-container: #1A1E00;
-  --md-sys-color-on-primary-container-rgb: 26 30 0;
-  --md-sys-color-secondary: #5A5C6B;
-  --md-sys-color-secondary-rgb: 90 92 107;
-  --md-sys-color-on-secondary: #FFFFFF;
-  --md-sys-color-on-secondary-rgb: 255 255 255;
-  --md-sys-color-secondary-container: #E3E4D3;
-  --md-sys-color-secondary-container-rgb: 227 228 211;
-  --md-sys-color-on-secondary-container: #1B1C15;
-  --md-sys-color-on-secondary-container-rgb: 27 28 21;
-  --md-sys-color-surface: #FCFCF4;
-  --md-sys-color-surface-rgb: 252 252 244;
-  --md-sys-color-surface-dim: #DCDCD4;
-  --md-sys-color-surface-dim-rgb: 220 220 212;
-  --md-sys-color-surface-container-lowest: #FFFFFF;
-  --md-sys-color-surface-container-lowest-rgb: 255 255 255;
-  --md-sys-color-surface-container-low: #F6F6EE;
-  --md-sys-color-surface-container-low-rgb: 246 246 238;
-  --md-sys-color-surface-container: #F0F0E8;
-  --md-sys-color-surface-container-rgb: 240 240 232;
-  --md-sys-color-surface-container-high: #EAEAE2;
-  --md-sys-color-surface-container-high-rgb: 234 234 226;
-  --md-sys-color-surface-container-highest: #E4E4DC;
-  --md-sys-color-surface-container-highest-rgb: 228 228 220;
-  --md-sys-color-on-surface: #1B1C17;
-  --md-sys-color-on-surface-rgb: 27 28 23;
-  --md-sys-color-on-surface-variant: #46474F;
-  --md-sys-color-on-surface-variant-rgb: 70 71 79;
-  --md-sys-color-on-surface-variant-high: #3A3B43;
-  --md-sys-color-on-surface-variant-high-rgb: 58 59 67;
-  --md-sys-color-outline: #767780;
-  --md-sys-color-outline-rgb: 118 119 128;
-  --md-sys-color-outline-variant: #C6C6D0;
-  --md-sys-color-outline-variant-rgb: 198 198 208;
-  --md-sys-color-error: #BA1A1A;
-  --md-sys-color-error-rgb: 186 26 26;
-  --md-sys-color-on-error: #FFFFFF;
-  --md-sys-color-on-error-rgb: 255 255 255;
-  --md-sys-color-error-container: #FFDAD6;
-  --md-sys-color-error-container-rgb: 255 218 214;
-  --md-sys-color-on-error-container: #410002;
-  --md-sys-color-on-error-container-rgb: 65 0 2;
-  --md-sys-color-scrim: #000000;
-  --md-sys-color-scrim-rgb: 0 0 0;
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 @layer components {
-  .glass {
-    @apply backdrop-blur-glass rounded-2xl;
-    background: rgb(var(--md-sys-color-surface-container-low-rgb) / 0.76);
-    border: 1px solid rgb(var(--md-sys-color-primary-rgb) / 0.12);
-    box-shadow:
-      inset 0 1px 0 rgb(var(--md-sys-color-on-surface-rgb) / 0.06),
-      0 14px 40px rgb(var(--md-sys-color-scrim-rgb) / 0.34);
-  }
-
-  .glass-dark {
-    @apply backdrop-blur-glass rounded-xl;
-    background: rgb(var(--md-sys-color-surface-container-lowest-rgb) / 0.62);
-    border: 1px solid rgb(var(--md-sys-color-primary-rgb) / 0.10);
-  }
-
-  .glass-elevated {
-    @apply glass;
-  }
-
-  .glass-input {
-    @apply border rounded-xl px-4 py-3 text-white placeholder:text-md3-on-surface-variant
-           focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20
-           transition-all duration-200;
-    background: rgb(var(--md-sys-color-surface-container-lowest-rgb) / 0.7);
-    border-color: rgb(var(--md-sys-color-primary-rgb) / 0.12);
-  }
-
-  .btn-primary {
-    @apply font-semibold px-6 py-3 rounded-xl
-           transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]
-           focus:outline-none focus:ring-2 focus:ring-accent/50;
-    background: var(--md-sys-color-primary);
-    color: var(--md-sys-color-on-primary);
-    box-shadow: 0 10px 30px rgb(var(--md-sys-color-primary-rgb) / 0.14), inset 0 -2px 0 rgb(var(--md-sys-color-scrim-rgb) / 0.14);
-  }
-
-  .btn-primary:hover {
-    background: var(--md-sys-color-on-primary-container);
-  }
-
-  .btn-secondary {
-    @apply glass text-white font-medium px-6 py-3
-           transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]
-           focus:outline-none focus:ring-2 focus:ring-white/20;
-    color: var(--md-sys-color-on-surface);
-  }
-
-  .btn-secondary:hover {
-    background: rgb(var(--md-sys-color-primary-rgb) / 0.08);
-    border-color: rgb(var(--md-sys-color-primary-rgb) / 0.18);
-  }
-
-  .btn-icon {
-    @apply p-3 rounded-full glass transition-all duration-200
-           hover:scale-105 active:scale-95;
-  }
-
-  /* Centered capture control — muted green, no neon glow */
-  .btn-mic {
-    @apply flex h-20 w-20 items-center justify-center rounded-full
-           transition-transform duration-150 hover:scale-105 active:scale-95;
-    background: var(--md-sys-color-surface-container);
-    border: 1px solid rgb(var(--md-ref-palette-green-rgb) / 0.28);
-    box-shadow: 0 10px 28px rgb(var(--md-sys-color-scrim-rgb) / 0.55);
-  }
-
-  .btn-mic-recording {
-    @apply w-20 h-20 rounded-full bg-md3-error flex items-center justify-center
-           shadow-[0_0_30px_rgb(var(--md-sys-color-error-rgb)/0.4)] animate-pulse
-           hover:scale-105 active:scale-95 transition-transform duration-200;
-  }
-
-  .card {
-    @apply glass-elevated p-5 transition-all duration-200;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .card::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, rgb(var(--md-sys-color-primary-rgb) / 0.55), rgb(var(--md-sys-color-on-surface-rgb) / 0.25), transparent);
-    opacity: 0.48;
-  }
-
-  .card:hover {
-    background: rgb(var(--md-sys-color-surface-container-rgb) / 0.86);
-    border-color: rgb(var(--md-sys-color-primary-rgb) / 0.16);
-  }
-
-  .text-heading {
-    @apply text-white font-semibold tracking-tight;
-  }
-
-  .text-body {
-    @apply text-md3-on-surface-variant leading-relaxed;
-  }
-
-  .text-muted {
-    @apply text-md3-on-surface-variant;
-  }
+  /* ── App frame ──────────────────────────────────────────────────────────── */
 
   /*
-   * Non-Home void screens only (add class void-readable on the page shell).
-   * Home keeps the quieter muted / soft glass treatment.
+   * Bar metrics live on the root so anything, portals included, can clear the
+   * bars. Layout sets data-dock and data-bars on <html>.
    */
-  .void-readable .text-muted,
-  .void-readable .text-body,
-  .void-readable .screen-subtitle {
-    color: var(--md-sys-color-on-surface-variant-high);
+  :root {
+    --nav-height: 4.25rem;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --bars-height: calc(var(--nav-height) + var(--safe-bottom));
+    /* Space a scrolling screen leaves so its last item clears the bars. */
+    --bottom-clearance: calc(var(--bars-height) + 1.5rem);
   }
 
-  .void-readable .glass,
-  .void-readable .glass-elevated,
-  .void-readable .card {
-    background: rgb(var(--md-sys-color-surface-container-high-rgb) / 0.92);
-    border-color: rgb(var(--md-sys-color-primary-rgb) / 0.22);
-    box-shadow:
-      inset 0 1px 0 rgb(var(--md-sys-color-on-surface-rgb) / 0.08),
-      0 10px 28px rgb(var(--md-sys-color-scrim-rgb) / 0.45);
+  /* Screens that show the record button leave room for it as well. */
+  :root[data-dock='on'] {
+    --bottom-clearance: calc(var(--bars-height) + 7rem);
   }
 
-  .void-readable .card:hover {
-    background: rgb(var(--md-sys-color-surface-container-highest-rgb) / 0.95);
-    border-color: rgb(var(--md-sys-color-primary-rgb) / 0.28);
+  /* The keyboard is open: the bars are hidden and the screen ends at the keys. */
+  :root[data-bars='off'] {
+    --bars-height: 0px;
+    --bottom-clearance: 1rem;
   }
 
-  .void-readable .glass-input {
-    background: rgb(var(--md-sys-color-surface-container-rgb) / 0.88);
-    border-color: rgb(var(--md-sys-color-primary-rgb) / 0.2);
-    color: var(--md-sys-color-on-surface);
-  }
-
-  .void-readable .glass-input::placeholder {
-    color: var(--md-sys-color-outline);
-  }
-
-  .status-recording {
-    color: var(--md-ref-palette-error-bright);
-    background: rgb(var(--md-sys-color-error-rgb) / 0.14);
-  }
-
-  .status-recording::before {
-    background: var(--md-sys-color-error);
-    box-shadow: 0 0 0 3px rgb(var(--md-sys-color-error-rgb) / 0.18);
-  }
-
-  .screen-shell {
+  .screen {
     box-sizing: border-box;
     width: 100%;
-    max-width: 100%;
+    max-width: 34rem;
     min-width: 0;
-    min-height: 100vh;
-    overflow-x: hidden;
-    overflow-x: clip;
-    padding: calc(env(safe-area-inset-top) + 1.25rem) 1rem calc(env(safe-area-inset-bottom) + 7.75rem);
-  }
-
-  .screen-header {
-    @apply mx-auto mb-4 w-full max-w-lg;
+    min-height: 100dvh;
+    margin-inline: auto;
+    padding: calc(env(safe-area-inset-top, 0px) + 0.75rem) 1rem var(--bottom-clearance);
   }
 
   .screen-title {
-    @apply text-xl font-semibold tracking-tight text-white;
+    font-size: 1.75rem;
+    line-height: 2.25rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
   }
 
-  .screen-subtitle {
-    @apply mt-1 text-sm leading-relaxed text-md3-on-surface-variant;
+  .eyebrow {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--md-sys-color-on-surface-variant);
   }
 
-  .screen-stack {
-    @apply mx-auto w-full max-w-lg min-w-0;
+  /*
+   * The tab bar is a sibling of the scrolling content, never inside a
+   * container that clips: Android WebView clips fixed descendants of those.
+   */
+  .bottom-nav {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 200;
+    padding-bottom: var(--safe-bottom);
+    background: rgb(var(--md-sys-color-surface-rgb) / 0.94);
+    backdrop-filter: blur(16px);
+    border-top: 1px solid rgb(var(--md-sys-color-outline-variant-rgb) / 0.7);
   }
 
-  .note-row {
-    @apply flex items-start gap-3 min-w-0;
+  .nav-item {
+    @apply flex flex-1 flex-col items-center justify-center gap-1;
+    height: var(--nav-height);
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 500;
   }
 
-  .note-row-body {
-    @apply flex min-w-0 flex-1 flex-col gap-1;
+  .nav-item-icon {
+    @apply flex h-8 w-16 items-center justify-center rounded-full transition-colors duration-200;
   }
 
-  .note-row-meta {
-    @apply flex flex-wrap items-center gap-1.5;
-  }
-
-  /* Unused by Home after notes-first redesign; kept for any residual refs */
-  .stat-strip {
-    @apply grid grid-cols-3 gap-2 rounded-2xl p-2;
-    background: rgb(var(--md-sys-color-surface-container-lowest-rgb) / 0.46);
-    border: 1px solid rgb(var(--md-sys-color-on-surface-rgb) / 0.06);
-  }
-
-  .stat-cell {
-    @apply rounded-xl px-3 py-3 text-center;
-    background: rgb(var(--md-sys-color-on-surface-rgb) / 0.03);
-  }
-
-  .status-pill {
-    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold;
-  }
-
-  .status-pill::before {
-    content: '';
-    width: 0.42rem;
-    height: 0.42rem;
-    border-radius: 9999px;
-    background: currentColor;
-    box-shadow: none;
-  }
-
-  .status-ready {
-    color: var(--md-ref-palette-green);
-    background: rgb(var(--md-ref-palette-green-rgb) / 0.10);
-  }
-
-  .status-waiting {
+  .nav-item[aria-current='page'] {
     color: var(--md-sys-color-on-surface);
-    background: rgb(var(--md-sys-color-on-surface-rgb) / 0.10);
+    font-weight: 600;
   }
 
-  .status-failed {
-    color: var(--md-sys-color-error);
-    background: rgb(var(--md-sys-color-error-rgb) / 0.12);
+  .nav-item[aria-current='page'] .nav-item-icon {
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
   }
 
-  .note-thumb {
-    @apply relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl;
-    background:
-      linear-gradient(135deg, rgb(var(--md-sys-color-primary-rgb) / 0.10), rgb(var(--md-ref-palette-neutral-variant-rgb) / 0.08)),
-      rgb(var(--md-sys-color-on-surface-rgb) / 0.03);
-    border: 1px solid rgb(var(--md-sys-color-primary-rgb) / 0.10);
+  /* ── Controls ───────────────────────────────────────────────────────────── */
+
+  .icon-button {
+    @apply flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-colors duration-150;
+    color: var(--md-sys-color-on-surface);
   }
 
-  .note-thumb::after {
-    content: '';
-    position: absolute;
-    inset: auto 9px 9px auto;
-    width: 10px;
-    height: 10px;
-    border-radius: 9999px;
+  .icon-button:active {
+    background: rgb(var(--md-sys-color-on-surface-rgb) / 0.1);
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    @apply rounded-full font-semibold transition-transform duration-150 active:scale-[0.97];
+  }
+
+  .btn-primary {
     background: var(--md-sys-color-primary);
-    box-shadow:
-      -20px -22px 0 -4px var(--md-sys-color-on-surface),
-      -6px -36px 0 -5px var(--md-sys-color-on-surface-variant);
+    color: var(--md-sys-color-on-primary);
   }
 
-  /* Compact list density — Notes / Gallery only (Home keeps .note-thumb) */
-  .note-thumb--list {
-    @apply h-12 w-12 rounded-xl;
+  .btn-secondary {
+    background: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface);
+    border: 1px solid var(--md-sys-color-outline-variant);
   }
 
-  .note-thumb--list::after {
-    inset: auto 6px 6px auto;
-    width: 7px;
-    height: 7px;
-    box-shadow:
-      -14px -16px 0 -3px var(--md-sys-color-on-surface),
-      -4px -26px 0 -4px var(--md-sys-color-on-surface-variant);
+  .field {
+    @apply w-full rounded-2xl px-4 text-base;
+    min-height: 3.25rem;
+    background: var(--md-sys-color-surface-container-high);
+    border: 1px solid var(--md-sys-color-outline);
+    color: var(--md-sys-color-on-surface);
   }
 
-  .note-thumb img {
-    @apply h-full w-full object-cover;
-    position: relative;
-    z-index: 1;
+  .field::placeholder {
+    color: var(--md-sys-color-on-surface-variant);
   }
 
-  .record-stage {
-    @apply w-full max-w-sm rounded-[2rem] px-5 py-7 text-center;
-    background:
-      linear-gradient(180deg, rgb(var(--md-sys-color-surface-container-rgb) / 0.9), rgb(var(--md-sys-color-surface-container-lowest-rgb) / 0.82)),
-      rgb(var(--md-sys-color-surface-container-low-rgb) / 0.9);
-    border: 1px solid rgb(var(--md-sys-color-primary-rgb) / 0.12);
-    box-shadow:
-      0 28px 80px rgb(var(--md-sys-color-scrim-rgb) / 0.45),
-      inset 0 1px 0 rgb(var(--md-sys-color-on-surface-rgb) / 0.06);
+  .field:focus {
+    outline: none;
+    border-color: var(--md-sys-color-primary);
+    box-shadow: 0 0 0 1px var(--md-sys-color-primary);
   }
 
-  .waveform-canvas {
-    border: 1px solid rgb(var(--md-sys-color-primary-rgb) / 0.10);
-    background: rgb(var(--md-sys-color-surface-container-lowest-rgb) / 0.6);
-    box-shadow: inset 0 0 26px rgb(var(--md-sys-color-primary-rgb) / 0.05);
+  .chip {
+    @apply inline-flex items-center rounded-full px-2.5 text-xs font-medium;
+    min-height: 1.5rem;
+    background: rgb(var(--md-sys-color-on-surface-rgb) / 0.08);
+    color: var(--md-sys-color-on-surface-variant-high);
   }
 
-  .record-stop {
-    @apply flex h-20 w-20 items-center justify-center rounded-full transition-transform duration-200 hover:scale-105 active:scale-95;
-    background: var(--md-sys-color-error);
-    box-shadow:
-      0 0 0 10px rgb(var(--md-sys-color-error-rgb) / 0.06),
-      0 18px 48px rgb(var(--md-sys-color-error-rgb) / 0.24);
+  /* A chip you can tap: looks the same size, but the touch area is 48dp tall. */
+  .chip-button {
+    @apply relative inline-flex items-center rounded-full px-3.5 text-sm font-medium;
+    min-height: 2.25rem;
+    background: rgb(var(--md-sys-color-on-surface-rgb) / 0.08);
+    color: var(--md-sys-color-on-surface);
+    border: 1px solid var(--md-sys-color-outline-variant);
   }
 
-  .visual-frame {
-    @apply overflow-hidden rounded-2xl;
-    background: rgb(var(--md-sys-color-on-surface-rgb) / 0.03);
-    border: 1px solid rgb(var(--md-sys-color-primary-rgb) / 0.10);
-  }
-
-  .visual-frame img {
-    @apply h-full w-full object-cover;
-  }
-
-  .gallery-tile {
-    @apply relative overflow-hidden rounded-2xl border text-left transition-transform duration-300 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-accent/60;
-    border-color: rgb(var(--md-sys-color-primary-rgb) / 0.10);
-    background: rgb(var(--md-sys-color-on-surface-rgb) / 0.04);
-  }
-
-  .gallery-tile::after {
+  .chip-button::after {
     content: '';
     position: absolute;
+    inset: -0.375rem 0;
+  }
+
+  /* ── Cards ──────────────────────────────────────────────────────────────── */
+
+  .card {
+    @apply block w-full overflow-hidden text-left;
+    border-radius: 1.25rem;
+    background: var(--md-sys-color-surface-container);
+    border: 1px solid rgb(var(--md-sys-color-outline-variant-rgb) / 0.75);
+  }
+
+  button.card,
+  a.card {
+    transition: background-color 150ms, transform 150ms;
+  }
+
+  button.card:active,
+  a.card:active {
+    background: var(--md-sys-color-surface-container-high);
+    transform: scale(0.985);
+  }
+
+  .picture {
+    position: relative;
+    overflow: hidden;
+    background: var(--md-sys-color-surface-container-highest);
+  }
+
+  .picture img {
+    @apply h-full w-full object-cover;
+  }
+
+  /* A picture that is still being made. */
+  .picture-pending {
+    background: linear-gradient(
+      110deg,
+      var(--md-sys-color-surface-container-high) 35%,
+      var(--md-sys-color-surface-container-highest) 50%,
+      var(--md-sys-color-surface-container-high) 65%
+    );
+    background-size: 220% 100%;
+    animation: shimmer 1.8s linear infinite;
+  }
+
+  .stage-step {
+    @apply h-1 flex-1 rounded-full;
+    background: rgb(var(--md-sys-color-on-surface-rgb) / 0.14);
+  }
+
+  .stage-step[data-state='done'] {
+    background: var(--md-sys-color-primary);
+  }
+
+  .stage-step[data-state='active'] {
+    background: var(--md-sys-color-primary);
+    animation: breathe 1.2s ease-in-out infinite;
+  }
+
+  .notice {
+    @apply rounded-2xl px-4 py-3 text-sm;
+    background: var(--md-sys-color-surface-container-high);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .notice-error {
+    background: var(--md-sys-color-error-container);
+    border-color: rgb(var(--md-sys-color-error-rgb) / 0.45);
+    color: var(--md-sys-color-on-error-container);
+  }
+
+  /* ── Record button and recording panel ──────────────────────────────────── */
+
+  .dock {
+    position: fixed;
+    inset: auto 0 var(--bars-height) 0;
+    z-index: 190;
+    display: flex;
+    justify-content: center;
+    padding-bottom: 0.875rem;
+    pointer-events: none;
+    background: linear-gradient(to top, var(--md-sys-color-surface) 30%, transparent);
+  }
+
+  .dock-mic {
+    @apply flex items-center justify-center rounded-full;
+    width: 4.5rem;
+    height: 4.5rem;
+    pointer-events: auto;
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    box-shadow:
+      0 0 0 6px rgb(var(--md-sys-color-primary-rgb) / 0.12),
+      0 12px 32px rgb(0 0 0 / 0.6);
+    transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), background-color 160ms;
+    /* The press belongs to the button: no scrolling, selection or long-press menu. */
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .dock-mic[data-state='starting'] {
+    transform: scale(0.94);
+    opacity: 0.85;
+  }
+
+  .dock-mic[data-state='holding'] {
+    transform: scale(1.18);
+  }
+
+  .dock-mic[data-state='holding'][data-cancel='true'] {
+    background: var(--md-sys-color-error);
+    color: var(--md-sys-color-on-error);
+    transform: scale(1);
+  }
+
+  .dock-mic[data-state='locked'] {
+    background: var(--md-sys-color-error);
+    color: var(--md-sys-color-on-error);
+    box-shadow:
+      0 0 0 6px rgb(var(--md-sys-color-error-rgb) / 0.16),
+      0 12px 32px rgb(0 0 0 / 0.6);
+  }
+
+  .recording-panel {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 180;
+    padding: 1.25rem 1.25rem calc(var(--bars-height) + 6.75rem);
+    border-radius: 1.75rem 1.75rem 0 0;
+    background: var(--md-sys-color-surface-container-high);
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+    box-shadow: 0 -24px 60px rgb(0 0 0 / 0.7);
+    animation: rise 220ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .recording-scrim {
+    position: fixed;
     inset: 0;
-    background: linear-gradient(180deg, transparent 44%, rgb(var(--md-sys-color-surface-container-lowest-rgb) / 0.88));
+    z-index: 170;
+    background: rgb(0 0 0 / 0.55);
+    animation: fade 220ms ease-out;
+  }
+
+  /* ── Ask: the question field stays just above the tab bar or the keyboard ── */
+
+  .screen-with-composer {
+    padding-bottom: calc(var(--bars-height) + 6rem);
+  }
+
+  .composer {
+    position: fixed;
+    inset: auto 0 var(--bars-height) 0;
+    z-index: 150;
+    padding: 0.75rem 1rem;
+    background: linear-gradient(to top, var(--md-sys-color-surface) 70%, transparent);
+  }
+
+  /* Messages sit above whatever bar is showing, never on top of it. */
+  .snackbar-slot {
+    position: fixed;
+    inset: auto 1rem calc(var(--bottom-clearance) + 0.25rem) 1rem;
+    z-index: 400;
+    display: flex;
+    justify-content: center;
     pointer-events: none;
   }
 
-  .empty-orbit {
-    @apply mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full;
-    background:
-      radial-gradient(circle at 38% 34%, rgb(var(--md-sys-color-primary-rgb) / 0.7) 0 5px, transparent 6px),
-      radial-gradient(circle at 62% 62%, rgb(var(--md-sys-color-on-surface-rgb) / 0.6) 0 4px, transparent 5px),
-      rgb(var(--md-sys-color-primary-rgb) / 0.05);
-    border: 1px solid rgb(var(--md-sys-color-primary-rgb) / 0.10);
+  .snackbar-slot > * {
+    pointer-events: auto;
+  }
+
+  /* ── Bottom sheet ───────────────────────────────────────────────────────── */
+
+  .sheet {
+    @apply relative w-full;
+    max-width: 34rem;
+    padding: 0.75rem 0.5rem calc(env(safe-area-inset-bottom, 0px) + 0.75rem);
+    border-radius: 1.75rem 1.75rem 0 0;
+    background: var(--md-sys-color-surface-container-high);
+    animation: rise 220ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .sheet-action {
+    @apply flex w-full items-center gap-4 rounded-2xl px-4 text-left text-base;
+    min-height: 3.5rem;
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .sheet-action:active {
+    background: rgb(var(--md-sys-color-on-surface-rgb) / 0.08);
+  }
+
+  .sheet-action[data-tone='danger'] {
+    color: var(--md-sys-color-error);
   }
 }
 
 @layer utilities {
-  /* Non-graph Layout shell + Home: near-pure black void (Graph keeps aurora-bg) */
-  .layout-home {
-    background: var(--md-sys-color-surface);
+  .text-soft {
+    color: var(--md-sys-color-on-surface-variant-high);
   }
 
-  .home-void {
-    /* isolation creates a stacking context so > * { z-index: 1 } cannot
-       escape to the root and paint over the fixed bottom tab bar. */
-    position: relative;
-    z-index: 0;
-    isolation: isolate;
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    overflow-x: hidden;
-    overflow-x: clip;
-    background: var(--md-sys-color-surface);
+  .text-faint {
+    color: var(--md-sys-color-on-surface-variant);
   }
 
-  .home-void::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    background: var(--md-sys-color-surface);
-    pointer-events: none;
-  }
-
-  /* Flex column items default to min-width:auto and can blow past the
-     phone viewport; constrain them so mx-auto pages do not clip left. */
-  .home-void > * {
-    position: relative;
-    z-index: 1;
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-  }
-
-  /*
-   * Notes / Gallery / NoteDetail void black — same paint as Home void,
-   * WITHOUT the fixed ::before + z-index:1 children pattern that let list
-   * cards escape the stacking context and steal taps from .bottom-nav.
-   * Do not use on Home.
-   */
-  .screen-void {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    overflow-x: hidden;
-    overflow-x: clip;
-    background: var(--md-sys-color-surface);
-  }
-
-  .screen-void > * {
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-  }
-
-  .home-header {
-    position: relative;
-    max-width: 28rem;
-    margin-left: auto;
-    margin-right: auto;
-    margin-bottom: 0.5rem;
-  }
-
-  .home-title {
-    text-align: center;
-  }
-
-  .home-view-all {
-    position: absolute;
-    right: 0;
-    top: 50%;
-    transform: translateY(-50%);
-  }
-
-  .home-stage {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    width: 100%;
-    min-height: 0;
-  }
-
-  .home-mic-slot {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    min-height: 12rem;
-  }
-
-  .home-stage--with-notes .home-mic-slot {
-    flex: 0 0 auto;
-    min-height: 10rem;
-    padding-top: 1.25rem;
-    padding-bottom: 1.75rem;
-  }
-
-  .home-notes {
-    padding-bottom: 0.5rem;
-  }
-
-  .aurora-bg {
-    position: relative;
+  .clamp-1,
+  .clamp-2,
+  .clamp-3 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
     overflow: hidden;
   }
 
-  .aurora-bg::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background:
-      repeating-linear-gradient(115deg, rgb(var(--md-sys-color-primary-rgb) / 0.035) 0 1px, transparent 1px 26px),
-      repeating-linear-gradient(25deg, rgb(var(--md-sys-color-on-surface-rgb) / 0.02) 0 1px, transparent 1px 34px);
-    pointer-events: none;
-    opacity: 0.55;
+  .clamp-1 {
+    -webkit-line-clamp: 1;
   }
 
-  /* Unused by Home after notes-first redesign; kept for any residual refs */
-  .synapse-emblem {
-    position: relative;
-    width: 56px;
-    height: 56px;
-    margin-inline: auto;
-    border-radius: 9999px;
-    border: 1px solid rgb(var(--md-sys-color-on-surface-rgb) / 0.10);
-    background: var(--md-sys-color-surface-container-low);
+  .clamp-2 {
+    -webkit-line-clamp: 2;
   }
 
-  .synapse-emblem::before,
-  .synapse-emblem::after {
-    content: none;
-  }
-
-  /* Record shell: match Home void black (Record is outside Layout) */
-  .synapse-record-surface {
-    background-color: var(--md-sys-color-surface);
-    background-image: none;
-  }
-
-  .bottom-nav {
-    /* Above any page content. Lists must never cover or steal taps. */
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 200;
-    width: 100vw;
-    max-width: 100vw;
-    box-sizing: border-box;
-    background: rgb(var(--md-sys-color-surface-rgb) / 0.96);
-    border-top: 1px solid rgb(var(--md-ref-palette-green-rgb) / 0.14);
-    box-shadow: 0 -12px 28px rgb(var(--md-sys-color-scrim-rgb) / 0.45);
-    transform: translateZ(0);
-    pointer-events: auto;
-  }
-
-  .layout-home .bottom-nav {
-    background: rgb(var(--md-sys-color-surface-rgb) / 0.96);
-    border-top-color: rgb(var(--md-ref-palette-green-rgb) / 0.10);
-  }
-
-  .safe-area-pb {
-    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
-  }
-
-  .layout-shell {
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    /* No overflow-x here — clipping the shell also clips a nested fixed nav
-       on some Android WebViews. Content overflow is handled on main / screens. */
+  .clamp-3 {
+    -webkit-line-clamp: 3;
   }
 
   .scrollbar-hide {
-    -ms-overflow-style: none;
     scrollbar-width: none;
   }
+
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -220% 0;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
   }
 }

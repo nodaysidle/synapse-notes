@@ -38,14 +38,13 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
     setQueue((prev) => prev.slice(1))
   }, [])
 
+  // Keyed on the message showing, so queueing another does not restart its timer.
+  const current = queue[0]
   useEffect(() => {
-    const current = queue[0]
     if (!current) return
     const timer = window.setTimeout(dismiss, current.duration ?? DEFAULT_DURATION)
     return () => window.clearTimeout(timer)
-  }, [queue, dismiss])
-
-  const current = queue[0]
+  }, [current, dismiss])
 
   return (
     <SnackbarContext.Provider value={{ show }}>
@@ -54,10 +53,10 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-x-4 bottom-24 z-[400] flex justify-center"
+          className="snackbar-slot"
         >
-          <div className="flex w-full max-w-md items-center gap-3 rounded-md3-md bg-md3-surface-container-highest px-4 py-3 text-md3-on-surface shadow-elevation-3">
-            <p className="min-w-0 flex-1 text-body-medium">{current.text}</p>
+          <div className="flex w-full max-w-md items-center gap-3 rounded-2xl border border-md3-outline-variant bg-md3-surface-container-highest py-2 pl-4 pr-2 text-md3-on-surface shadow-elevation-3">
+            <p className="min-w-0 flex-1 py-2 text-body-medium">{current.text}</p>
             {current.actionLabel && (
               <button
                 type="button"
@@ -65,7 +64,7 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
                   current.onAction?.()
                   dismiss()
                 }}
-                className="shrink-0 rounded-md3-xs px-2 py-1 text-label-large text-md3-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+                className="min-h-[48px] shrink-0 rounded-full px-3 text-label-large text-md3-primary"
               >
                 {current.actionLabel}
               </button>

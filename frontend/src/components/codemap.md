@@ -1,19 +1,16 @@
 # src/components/
 
 ## Responsibility
-Reusable UI components: domain-specific audio controls and a generic design-system layer under `ui/`.
+The pieces screens are built from.
 
-## Design
-- **AskNotes** — Bottom-sheet modal (portal) for RAG Q&A: invokes `askNotes()`, renders the answer with expandable cited sources that navigate to note detail. Registers with `lib/modalStack` for Android Back dismissal.
-- **AudioPlayer** — Standalone dark-neon (`#0A0A0F` / `#C8FF00` frosted glass) playback widget with speed toggles (1x, 1.25x, 1.5x, 2x), scrub bar, and elapsed/total time. Used by `NoteDetail`.
-- **Layout** — Shell wrapper using React Router `<Outlet>`. Renders a bottom `<nav>` with NavLink tabs (Home, Notes, Gallery, Graph). Hides nav on workspace-setup pages and during loading.
-- **ui/** — Design-system atoms (Button, Card, Input, Spinner, FAB, NavigationBar, Dialog, Snackbar, TopAppBar, ListItem) with `glass-input` / MD3 Tailwind utility classes; barrel-exported via `index.ts`. `Dialog` registers with `lib/modalStack` for Android Back dismissal.
-
-## Flow
-1. `App.tsx` mounts `<Layout>` as the parent route, which renders child page via `<Outlet>`.
-2. Recording screen uses `<AudioRecorder>` (standalone) or raw `useAudioRecorder` directly.
-3. Note detail page uses `<AudioPlayer audioUrl={…} duration={…}>`.
+## Components
+- **CaptureDock** — the record button and the panel that rises while recording. Phases: `idle`, `starting`, `holding`, `locked`, `saving`. Hold and release keeps the take; sliding up discards; a short tap locks into hands-free. Android Back, the app going to the background, and a cancelled touch all keep the take. Hands the take to `lib/capture.keepTake`.
+- **Layout** — `<Outlet>`, the dock (on the Timeline and Threads) and the bottom tabs. Sets `data-dock` and `data-bars` on `<html>` so CSS knows how much room the bars take.
+- **NoteCard** — a note on the Timeline or in a thread: picture, title, summary, tags, to-do count; progress while processing; "Try again" when failed. Also exports `Picture` and `displayTitle`.
+- **StageProgress** — the three-step bar and label for a note being processed.
+- **AudioPlayer** — playback with a seek bar and speed choices.
+- **icons** — the icon set, as inline SVG components.
+- **ui/** — the UI kit. [View](ui/codemap.md)
 
 ## Integration
-- Consumed by: all pages
-- Depends on: `hooks/useAudioRecorder`, `contexts/WorkspaceContext`, React Router
+- Depends on: `contexts/`, `lib/`, `utils/formatting`, React Router.

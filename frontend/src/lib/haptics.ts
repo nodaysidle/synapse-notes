@@ -1,22 +1,17 @@
 import { Capacitor } from '@capacitor/core'
 import { Haptics, ImpactStyle } from '@capacitor/haptics'
 
-async function impact(style: ImpactStyle): Promise<void> {
-  try {
-    if (Capacitor.isNativePlatform()) {
-      await Haptics.impact({ style })
-    } else if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-      navigator.vibrate(12)
-    }
-  } catch {
-    // Haptics are best-effort; never break an interaction.
-  }
+function impact(style: ImpactStyle): void {
+  if (!Capacitor.isNativePlatform()) return
+  // Haptics are feedback only and must never break the interaction.
+  void Haptics.impact({ style }).catch(() => {})
 }
 
-export function hapticMicStart(): void {
-  void impact(ImpactStyle.Medium)
-}
-
-export function hapticMicStop(): void {
-  void impact(ImpactStyle.Light)
-}
+/** Recording has really started: the cue to begin speaking. */
+export const hapticStart = () => impact(ImpactStyle.Medium)
+/** A recording was kept. */
+export const hapticDone = () => impact(ImpactStyle.Light)
+/** The finger crossed into, or back out of, the cancel zone. */
+export const hapticTick = () => impact(ImpactStyle.Light)
+/** A recording was thrown away. */
+export const hapticDiscard = () => impact(ImpactStyle.Heavy)

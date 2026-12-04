@@ -1,533 +1,377 @@
-import { useState, useEffect, useCallback } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
-import { Card, Button, Input, Dialog, useSnackbar } from '../components/ui'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import AudioPlayer from '../components/AudioPlayer'
-import { Spinner } from '../components/ui/Spinner'
-import { retryProcessNote, semanticSearch } from '../lib/edgeFunctions'
-import type { SimilarNote } from '../lib/edgeFunctions'
+import {
+  BackIcon,
+  ChevronIcon,
+  DownloadIcon,
+  EditIcon,
+  ImageIcon,
+  MoreIcon,
+  TodoIcon,
+  TrashIcon,
+} from '../components/icons'
+import { displayTitle, Picture } from '../components/NoteCard'
+import { StageProgress } from '../components/StageProgress'
+import { Button, Dialog, Sheet, Spinner, useSnackbar } from '../components/ui'
+import { isInProgress, retryMode, useNotes } from '../contexts/NotesContext'
+import { deleteNote, findConnections, type NoteMatch, startProcessing } from '../lib/api'
 import type { Note } from '../lib/database.types'
-import { formatDuration, formatDateLong } from '../utils/formatting'
+import { supabase } from '../lib/supabase'
+import { useGoBack } from '../hooks/useGoBack'
+import { formatDay, formatLength, formatMoment } from '../utils/formatting'
 import { saveImageToDevice } from '../utils/saveImageToDevice'
 
-const STUCK_PROCESSING_MS = 3 * 60 * 1000
+/**
+ * Notes less alike than this are not worth calling a connection. Measured on
+ * sample notes with the embedding model in use: related pairs scored 0.65 to
+ * 0.80, unrelated pairs 0.43 to 0.65.
+ */
+const CONNECTION_FLOOR = 0.66
+const LONG_TRANSCRIPT = 700
 
-function statusClass(status: string) {
-  if (status === 'failed') return 'status-failed'
-  if (status === 'completed') return 'status-ready'
-  return 'status-waiting'
+function Connections({ note }: { note: Note }) {
+  const [matches, setMatches] = useState<NoteMatch[]>([])
+  const ready = note.embedding_status === 'completed'
+
+  useEffect(() => {
+    setMatches([])
+    if (!ready) return
+    let cancelled = false
+    findConnections(note.id)
+      .then((found) => {
+        if (!cancelled) setMatches(found.filter((match) => match.similarity >= CONNECTION_FLOOR).slice(0, 3))
+      })
+      .catch((error: unknown) => console.error('Could not load connections:', error))
+    return () => {
+      cancelled = true
+    }
+  }, [note.id, ready])
+
+  if (matches.length === 0) return null
+
+  return (
+    <section className="mt-8">
+      <h2 className="eyebrow mb-2">Connects to</h2>
+      <div className="card divide-y divide-md3-outline-variant/70">
+        {matches.map((match) => (
+          <Link
+            key={match.id}
+            to={`/notes/${match.id}`}
+            className="flex min-h-[4rem] items-center gap-3 px-3.5 py-2.5 active:bg-md3-surface-container-high"
+          >
+            <div className="picture h-11 w-11 shrink-0 rounded-xl">
+              {match.image_url && <img src={match.image_url} alt="" loading="lazy" />}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="clamp-1 text-sm font-semibold text-md3-on-surface">{match.title}</p>
+              <p className="text-faint text-xs">{formatDay(match.created_at)}</p>
+            </div>
+            <ChevronIcon className="text-faint h-5 w-5 shrink-0" />
+          </Link>
+        ))}
+      </div>
+    </section>
+  )
 }
 
-function statusLabel(status: string) {
-  if (status === 'completed') return 'Ready'
-  if (status === 'failed') return 'Failed'
-  if (status === 'processing') return 'Live'
-  return 'Queued'
+function Editor({ note, onDone }: { note: Note; onDone: () => void }) {
+  const { show } = useSnackbar()
+  const original = note.transcript ?? note.content ?? ''
+  const [title, setTitle] = useState(displayTitle(note))
+  const [text, setText] = useState(original)
+  const [saving, setSaving] = useState(false)
+
+  const save = async () => {
+    const nextTitle = title.trim() || displayTitle(note)
+    const nextText = text.trim()
+    setSaving(true)
+    const { error } = await supabase.from('notes').update({ title: nextTitle, transcript: nextText }).eq('id', note.id)
+    setSaving(false)
+    if (error) {
+      console.error('Could not save the note:', error)
+      show('Your changes could not be saved. Try again.')
+      return
+    }
+    // Search and Ask work from the text, so changed text is indexed again.
+    if (nextText && nextText !== original.trim()) {
+      void startProcessing(note.id, 'embed').catch((indexError: unknown) => {
+        console.error('Could not re-index the note:', indexError)
+      })
+    }
+    onDone()
+  }
+
+  return (
+    <div className="mt-2 space-y-4">
+      <label className="block">
+        <span className="eyebrow mb-2 block">Title</span>
+        <input value={title} onChange={(event) => setTitle(event.target.value)} className="field" maxLength={120} />
+      </label>
+      <label className="block">
+        <span className="eyebrow mb-2 block">Text</span>
+        <textarea
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          rows={Math.min(16, Math.max(6, Math.ceil(text.length / 38)))}
+          className="field resize-none py-3 leading-relaxed"
+        />
+      </label>
+      <div className="flex gap-3">
+        <Button onClick={save} loading={saving} className="flex-1">
+          Save
+        </Button>
+        <Button variant="secondary" onClick={onDone} disabled={saving} className="flex-1">
+          Cancel
+        </Button>
+      </div>
+    </div>
+  )
 }
 
 export default function NoteDetail() {
   const { id } = useParams<{ id: string }>()
-  const navigate = useNavigate()
+  const goBack = useGoBack()
+  const { notes, status, forget } = useNotes()
+  const { show } = useSnackbar()
+  const note = notes.find((candidate) => candidate.id === id)
 
-  const [note, setNote] = useState<Note | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [isEditing, setIsEditing] = useState(false)
-  const [editTitle, setEditTitle] = useState('')
-  const [editContent, setEditContent] = useState('')
-  const [saving, setSaving] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-  const [similarNotes, setSimilarNotes] = useState<SimilarNote[]>([])
-  const [loadingSimilar, setLoadingSimilar] = useState(false)
-  const [showSimilar, setShowSimilar] = useState(false)
-  const [retrying, setRetrying] = useState(false)
-  const [retryError, setRetryError] = useState<string | null>(null)
-  const [downloadState, setDownloadState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
-  const [imageLoadFailed, setImageLoadFailed] = useState(false)
-  const [, setClock] = useState(() => Date.now())
-  const { show: showSnackbar } = useSnackbar()
+  const mounted = useRef(true)
 
-  const fetchNote = useCallback(async (showLoading = true) => {
-    if (!id) return
-    try {
-      if (showLoading) setLoading(true)
-      const { data, error: fetchError } = await supabase
-        .from('notes')
-        .select('*')
-        .eq('id', id)
-        .single()
-
-      if (fetchError) throw fetchError
-      if (data) {
-        setNote(data)
-        setEditTitle(data.title)
-        setEditContent(data.content || '')
-      }
-    } catch (err) {
-      console.error('Failed to fetch note:', err)
-      setError('Failed to load note')
-    } finally {
-      setLoading(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
     }
-  }, [id])
-
-  // Reset state when navigating between notes
-  useEffect(() => {
-    setShowSimilar(false)
-    setSimilarNotes([])
-    setLoadingSimilar(false)
-    setShowDeleteConfirm(false)
-    setIsEditing(false)
-    setError(null)
-    setRetryError(null)
-    setDownloadState('idle')
-    setImageLoadFailed(false)
-  }, [id])
-
-  useEffect(() => {
-    fetchNote()
-
-    // Real-time subscription
-    const channel = supabase
-      .channel(`note_${id}`)
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'notes',
-        filter: `id=eq.${id}`,
-      }, () => fetchNote(false))
-      .subscribe()
-
-    return () => { channel.unsubscribe() }
-  }, [id, fetchNote])
-
-  useEffect(() => {
-    const interval = window.setInterval(() => setClock(Date.now()), 30_000)
-    return () => window.clearInterval(interval)
   }, [])
 
+  // The same screen shows the next note when a connection is followed.
+  // Nothing opened for the last note may stay open over this one.
   useEffect(() => {
-    setImageLoadFailed(false)
-    setDownloadState('idle')
-  }, [note?.image_url])
+    setEditing(false)
+    setExpanded(false)
+    setMenuOpen(false)
+    setConfirmDelete(false)
+    setDeleting(false)
+    window.scrollTo(0, 0)
+  }, [id])
 
-  const handleSave = async () => {
-    if (!id || !note) return
-    setSaving(true)
-    try {
-      const { error: updateError } = await supabase
-        .from('notes')
-        .update({ title: editTitle, content: editContent })
-        .eq('id', id)
-
-      if (updateError) throw updateError
-      setIsEditing(false)
-    } catch (err) {
-      console.error('Failed to save:', err)
-      showSnackbar('Could not save your changes. Please try again.')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const handleDelete = async () => {
-    if (!id || deleting) return
-    setDeleting(true)
-    try {
-      await supabase.from('notes').delete().eq('id', id)
-      navigate('/notes')
-    } catch (err) {
-      console.error('Failed to delete:', err)
-      showSnackbar('Could not delete this note. Please try again.')
-    } finally {
-      setDeleting(false)
-      setShowDeleteConfirm(false)
-    }
-  }
-
-  const handleCancel = () => {
-    if (note) {
-      setEditTitle(note.title)
-      setEditContent(note.content || '')
-    }
-    setIsEditing(false)
-  }
-
-  const handleFindSimilar = async () => {
-    if (!note?.workspace_id || !id) return
-    setLoadingSimilar(true)
-    setShowSimilar(true)
-    try {
-      const result = await semanticSearch(note.workspace_id, { noteId: id, limit: 5 })
-      setSimilarNotes(result.notes || [])
-    } catch (err) {
-      console.error('Failed to find similar notes:', err)
-      setSimilarNotes([])
-    } finally {
-      setLoadingSimilar(false)
-    }
-  }
-
-  const handleRetryProcessing = async () => {
-    if (!id || !note?.audio_url || retrying) return
-    setRetrying(true)
-    setRetryError(null)
-    try {
-      await retryProcessNote(id, note.audio_url)
-      await fetchNote(false)
-    } catch (err) {
-      console.error('Retry processing failed:', err)
-      setRetryError('Processing failed again. Your recording is safe; check your connection and retry.')
-    } finally {
-      setRetrying(false)
-    }
-  }
-
-  const handleSaveImage = async () => {
-    if (!note?.image_url || downloadState === 'saving') return
-    setDownloadState('saving')
-    try {
-      const message = await saveImageToDevice(note.image_url, note.title)
-      setDownloadState('saved')
-      showSnackbar(message)
-    } catch (err) {
-      console.error('Failed to save image:', err)
-      setDownloadState('error')
-      showSnackbar('Could not save the image. Check your connection and try again.')
-    }
-  }
-
-  if (loading) {
+  if (!note) {
     return (
-      <div className="screen-void min-h-screen flex items-center justify-center">
-        <Spinner label="Loading note..." />
+      <div className="screen flex flex-col items-center justify-center text-center">
+        {status === 'loading' || deleting ? (
+          <Spinner label={deleting ? 'Deleting the note' : 'Loading the note'} />
+        ) : (
+          <>
+            <p className="text-title-large">This note is not here</p>
+            <p className="text-soft mt-2 text-sm">It may have been deleted.</p>
+            <Button className="mt-6" onClick={goBack}>
+              Back
+            </Button>
+          </>
+        )}
       </div>
     )
   }
 
-  if (error || !note) {
-    return (
-      <div className="screen-shell screen-void void-readable">
-        <Card className="max-w-md mx-auto text-center py-12">
-          <p className="text-md3-error mb-4">{error || 'Note not found'}</p>
-          <Button onClick={() => navigate('/notes')}>Back to Notes</Button>
-        </Card>
-      </div>
-    )
+  const working = isInProgress(note)
+  const failed = note.embedding_status === 'failed'
+  const text = note.transcript ?? note.content ?? ''
+  const long = text.length > LONG_TRANSCRIPT
+  const length = formatLength(note.duration)
+
+  const run = async (action: () => Promise<void>, failure: string) => {
+    setMenuOpen(false)
+    setBusy(true)
+    try {
+      await action()
+    } catch (error) {
+      console.error(failure, error)
+      show(failure)
+    } finally {
+      setBusy(false)
+    }
   }
 
-  const isProcessing = ['pending', 'processing'].includes(note.embedding_status)
-  const processingAge = Date.now() - new Date(note.updated_at).getTime()
-  const isStuck = isProcessing && processingAge > STUCK_PROCESSING_MS
-  const needsRecovery = note.embedding_status === 'failed' || isStuck
-  const shouldShowVisualizationState =
-    note.image_url === null && (note.transcript || isProcessing) && note.embedding_status !== 'failed'
-  const visualizationIsActivelyGenerating = isProcessing || !note.transcript
+  const retry = () =>
+    run(() => startProcessing(note.id, retryMode(note)), 'That did not start. Check your connection.')
+
+  const repaint = () => run(() => startProcessing(note.id, 'image'), 'A new picture could not be started.')
+
+  const savePicture = () =>
+    run(async () => {
+      if (note.image_url) show(await saveImageToDevice(note.image_url, displayTitle(note)))
+    }, 'The picture could not be saved to your phone.')
+
+  const remove = () =>
+    run(async () => {
+      // The note leaves the list the moment the server deletes it, which can be
+      // before this call returns. `deleting` keeps "not here" off the screen.
+      setDeleting(true)
+      try {
+        await deleteNote(note.id)
+      } catch (error) {
+        setDeleting(false)
+        throw error
+      }
+      forget(note.id)
+      // Unless Back was already pressed while it was deleting.
+      if (mounted.current) goBack()
+    }, 'This note could not be deleted. Try again.')
 
   return (
-    <div className="screen-shell screen-void void-readable">
-      <div className="screen-stack">
-        {/* Back button - 48px touch target */}
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-md3-on-surface-variant hover:text-md3-on-surface mb-4 transition-colors min-h-[48px] px-2 -ml-2 rounded-xl active:bg-md3-on-surface/5"
-          aria-label="Go back"
-        >
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-          </svg>
-          Back
+    <div className="screen">
+      <div className="-mx-2 mb-1 flex items-center justify-between">
+        <button type="button" onClick={goBack} className="icon-button" aria-label="Back">
+          <BackIcon />
         </button>
-
-        {/* Main Card */}
-        <Card className="mb-4 !p-4">
-          {/* Header */}
-          <div className="mb-3 flex min-w-0 flex-col gap-2">
-            {isEditing ? (
-              <Input
-                value={editTitle}
-                onChange={(e) => setEditTitle(e.target.value)}
-                className="w-full text-lg font-bold"
-                placeholder="Note title"
-              />
-            ) : (
-              <h1 className="text-xl font-bold leading-tight text-md3-on-surface break-words">{note.title}</h1>
-            )}
-            {!isEditing && (
-              <div className="note-row-meta">
-                <span className={`status-pill ${statusClass(note.embedding_status)}`}>
-                  {statusLabel(note.embedding_status)}
-                </span>
-                <span className="text-xs text-muted">{formatDateLong(note.created_at)}</span>
-                {note.duration && (
-                  <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] text-accent">
-                    {formatDuration(note.duration)}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Metadata while editing */}
-          {isEditing && (
-            <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted">
-              <span>{formatDateLong(note.created_at)}</span>
-              {note.duration && (
-                <span className="rounded-full bg-accent/15 px-2.5 py-1 text-accent">
-                  {formatDuration(note.duration)}
-                </span>
-              )}
-            </div>
-          )}
-
-          {needsRecovery && (
-            <div
-              role="alert"
-              className={`mb-6 rounded-2xl border px-4 py-4 backdrop-blur-xl ${
-                note.embedding_status === 'failed'
-                  ? 'border-md3-error/40 bg-md3-error-container text-md3-on-error-container'
-                  : 'border-md3-outline-variant bg-md3-surface-container-high text-md3-on-surface'
-              }`}
-            >
-              <div className="flex items-start gap-3">
-                <svg className="mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 4.5h.008v.008H12V16.5z" />
-                </svg>
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold">
-                    {note.embedding_status === 'failed' ? 'Note processing failed' : 'Processing was interrupted'}
-                  </p>
-                  <p className="mt-1 text-sm leading-relaxed opacity-80">
-                    {note.embedding_status === 'failed'
-                      ? 'Synapse could not finish the transcript or search index.'
-                      : 'This note has been processing for more than three minutes.'}
-                    {' '}Your recording is safe—retry without recording again.
-                  </p>
-                  {!note.audio_url && (
-                    <p className="mt-2 text-xs opacity-80">This note has no stored audio to retry.</p>
-                  )}
-                  {retryError && <p className="mt-2 text-sm text-md3-error">{retryError}</p>}
-                  <Button
-                    size="sm"
-                    onClick={handleRetryProcessing}
-                    loading={retrying}
-                    disabled={!note.audio_url}
-                    className="mt-3"
-                  >
-                    {retrying ? 'Retrying processing' : 'Retry processing'}
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Content/Transcript */}
-          {isEditing ? (
-            <textarea
-              value={editContent}
-              onChange={(e) => setEditContent(e.target.value)}
-              className="w-full h-48 glass-input resize-none"
-              placeholder="Note content..."
-            />
-          ) : note.embedding_status === 'processing' && !note.transcript ? (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-md3-primary text-sm">
-                <Spinner size="sm" label="Transcribing audio..." />
-                Transcribing audio...
-              </div>
-              <div className="space-y-2">
-                <div className="h-4 bg-md3-on-surface/5 rounded animate-pulse" />
-                <div className="h-4 bg-md3-on-surface/5 rounded animate-pulse w-3/4" />
-                <div className="h-4 bg-md3-on-surface/5 rounded animate-pulse w-5/6" />
-              </div>
-            </div>
-          ) : (
-            <div className="text-body whitespace-pre-wrap text-[15px]">
-              {note.transcript || note.content || <span className="text-muted italic">No content</span>}
-            </div>
-          )}
-
-          {/* Actions */}
-          <div className="flex flex-wrap gap-3 mt-6 pt-6 border-t border-md3-outline-variant">
-            {isEditing ? (
-              <>
-                <Button onClick={handleSave} loading={saving}>Save</Button>
-                <Button variant="ghost" onClick={handleCancel}>Cancel</Button>
-              </>
-            ) : (
-              <>
-                <Button variant="secondary" onClick={() => setIsEditing(true)}>Edit</Button>
-                <Button
-                  variant="ghost"
-                  onClick={() => setShowDeleteConfirm(true)}
-                  className="text-md3-error"
-                >
-                  Delete
-                </Button>
-              </>
-            )}
-          </div>
-        </Card>
-
-        {/* Audio Player */}
-        {note.audio_url && (
-          <Card className="mb-6">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-md3-on-surface">Audio Recording</h2>
-              {note.duration && <span className="text-xs text-muted">{formatDuration(note.duration)}</span>}
-            </div>
-            <AudioPlayer audioUrl={note.audio_url} duration={note.duration ?? undefined} />
-          </Card>
+        {!editing && (
+          <button type="button" onClick={() => setMenuOpen(true)} className="icon-button" aria-label="Note options">
+            {busy ? <Spinner size="sm" label="Working" /> : <MoreIcon />}
+          </button>
         )}
+      </div>
 
-        {/* AI Visualization */}
-        {note.image_url ? (
-          <Card className="mb-6">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold text-md3-on-surface">AI Visualization</h2>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={handleSaveImage}
-                loading={downloadState === 'saving'}
-                className="shrink-0"
-              >
-                {downloadState !== 'saving' && (
-                  <svg className="mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v12m0 0l-4-4m4 4l4-4M5 20h14" />
-                  </svg>
-                )}
-                {downloadState === 'saving' ? 'Saving' : 'Save to phone'}
+      {editing ? (
+        <Editor note={note} onDone={() => setEditing(false)} />
+      ) : (
+        <>
+          {(note.image_url || working) && <Picture note={note} className="aspect-[3/2] w-full rounded-3xl" />}
+
+          <h1 className="screen-title mt-4 break-words">{displayTitle(note)}</h1>
+          <p className="text-faint mt-1 text-sm">
+            {formatMoment(note.created_at)}
+            {length ? ` · ${length}` : ''}
+          </p>
+
+          {note.tags.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {note.tags.map((tag) => (
+                <Link key={tag} to={`/threads/${encodeURIComponent(tag)}`} className="chip-button">
+                  {tag}
+                </Link>
+              ))}
+            </div>
+          )}
+
+          {working && (
+            <div className="notice mt-5">
+              <StageProgress note={note} />
+              <p className="text-soft mt-2 text-xs">This carries on if you lock your phone or leave the app.</p>
+            </div>
+          )}
+
+          {failed && (
+            <div role="alert" className="notice notice-error mt-5">
+              <p className="font-semibold">{note.processing_error ?? 'This note could not be processed.'}</p>
+              <Button size="sm" variant="secondary" className="mt-3" onClick={retry} loading={busy}>
+                Try again
               </Button>
             </div>
-            <div className="visual-frame aspect-square flex items-center justify-center">
-              <img
-                src={note.image_url}
-                alt="AI visualization"
-                className={imageLoadFailed ? 'hidden' : ''}
-                onError={() => setImageLoadFailed(true)}
-              />
-              {imageLoadFailed && (
-                <div className="px-6 text-center">
-                  <p className="text-sm text-md3-error">The visualization could not be loaded.</p>
-                </div>
-              )}
-            </div>
-          </Card>
-        ) : note.image_url === '' ? (
-          <Card className="mb-6">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-md3-on-surface">AI Visualization</h2>
-              <span className="status-pill status-failed">Failed</span>
-            </div>
-            <div className="visual-frame aspect-square flex items-center justify-center px-6 text-center">
-              <p className="text-sm text-muted">
-                The note is ready, but its optional visualization could not be generated.
-              </p>
-            </div>
-          </Card>
-        ) : shouldShowVisualizationState && (
-          <Card className="mb-6">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-md3-on-surface">AI Visualization</h2>
-              <span className="status-pill status-waiting">
-                {visualizationIsActivelyGenerating ? 'Generating' : 'Pending'}
-              </span>
-            </div>
-            <div className="visual-frame aspect-square flex items-center justify-center">
-              <div className="text-center px-6">
-                {visualizationIsActivelyGenerating ? (
-                  <>
-                    <Spinner label="Generating visualization..." className="flex justify-center mb-3" />
-                    <p className="text-muted text-sm">Generating visualization...</p>
-                  </>
-                ) : (
-                  <p className="text-muted text-sm">Visualization pending</p>
-                )}
-              </div>
-            </div>
-          </Card>
-        )}
+          )}
 
-        {/* Find Similar Notes */}
-        {note.embedding_status === 'completed' && (
-          <Card className="mt-6">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-medium text-md3-on-surface-variant">Similar Notes</h2>
-              {!showSimilar && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleFindSimilar}
-                  loading={loadingSimilar}
-                >
-                  <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                  </svg>
-                  Find Similar
-                </Button>
-              )}
-            </div>
+          {note.processing_error && !failed && !working && (
+            <p role="status" className="notice mt-5 text-sm">
+              {note.processing_error}
+            </p>
+          )}
 
-            {loadingSimilar && (
-              <div className="flex items-center gap-2 text-muted py-4">
-                <Spinner size="sm" label="Searching for similar notes..." />
-                <span className="text-sm">Searching for similar notes...</span>
-              </div>
-            )}
+          {note.summary && <p className="mt-5 text-[1.0625rem] leading-relaxed text-md3-on-surface">{note.summary}</p>}
 
-            {showSimilar && !loadingSimilar && similarNotes.length === 0 && (
-              <p className="text-muted text-sm py-4">No similar notes found. Record more notes to see connections!</p>
-            )}
-
-            {showSimilar && !loadingSimilar && similarNotes.length > 0 && (
-              <div className="space-y-2">
-                {similarNotes.map((similar) => (
-                  <button
-                    key={similar.id}
-                    type="button"
-                    onClick={() => navigate(`/notes/${similar.id}`)}
-                    className="w-full text-left p-3 rounded-lg bg-md3-on-surface/5 hover:bg-md3-on-surface/10 cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-accent/50"
-                  >
-                    <div className="flex items-start gap-3">
-                      {similar.image_url && (
-                        <img
-                          src={similar.image_url}
-                          alt=""
-                          className="w-12 h-12 rounded-lg object-cover shrink-0"
-                        />
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <h4 className="text-md3-on-surface font-medium truncate">{similar.title}</h4>
-                        <p className="text-xs text-muted line-clamp-1 mt-0.5">
-                          {similar.transcript}
-                        </p>
-                      </div>
-                      <span className="text-xs bg-accent/20 text-accent px-2 py-0.5 rounded-full shrink-0">
-                        {Math.round(similar.similarity * 100)}%
-                      </span>
-                    </div>
-                  </button>
+          {note.action_items.length > 0 && (
+            <section className="mt-6">
+              <h2 className="eyebrow mb-2">To do</h2>
+              <ul className="card divide-y divide-md3-outline-variant/70">
+                {note.action_items.map((item, index) => (
+                  <li key={`${index}:${item}`} className="flex items-start gap-3 px-3.5 py-3">
+                    <TodoIcon className="mt-0.5 h-5 w-5 shrink-0 text-md3-primary" />
+                    <span className="min-w-0 text-[0.9375rem] leading-snug text-md3-on-surface">{item}</span>
+                  </li>
                 ))}
-              </div>
-            )}
-          </Card>
-        )}
+              </ul>
+            </section>
+          )}
 
-        <Dialog
-          open={showDeleteConfirm}
-          onClose={() => setShowDeleteConfirm(false)}
-          onConfirm={handleDelete}
-          variant="destructive"
-          title="Delete this note?"
-          confirmLabel="Delete"
-          cancelLabel="Cancel"
+          {note.audio_url && (
+            <section className="mt-6">
+              <h2 className="eyebrow mb-2">Recording</h2>
+              <AudioPlayer audioUrl={note.audio_url} duration={note.duration ?? undefined} />
+            </section>
+          )}
+
+          {text && (
+            <section className="mt-6">
+              <h2 className="eyebrow mb-2">{note.summary ? 'What you said' : 'Note'}</h2>
+              <p className={`text-soft whitespace-pre-wrap text-[0.9375rem] leading-relaxed ${long && !expanded ? 'clamp-3' : ''}`}>
+                {text}
+              </p>
+              {long && (
+                <button
+                  type="button"
+                  onClick={() => setExpanded((open) => !open)}
+                  aria-expanded={expanded}
+                  className="-ml-3 mt-1 min-h-[48px] rounded-full px-3 text-sm font-semibold text-md3-primary"
+                >
+                  {expanded ? 'Show less' : 'Show all'}
+                </button>
+              )}
+            </section>
+          )}
+
+          <Connections note={note} />
+        </>
+      )}
+
+      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} label="Note options">
+        <button
+          type="button"
+          className="sheet-action"
+          onClick={() => {
+            setMenuOpen(false)
+            setEditing(true)
+          }}
         >
-          This permanently removes the note, its transcript, audio, and visualization. This cannot
-          be undone.
-        </Dialog>
-      </div>
+          <EditIcon /> Edit title and text
+        </button>
+        {text && !working && (
+          <button type="button" className="sheet-action" onClick={repaint}>
+            <ImageIcon /> Paint a new picture
+          </button>
+        )}
+        {note.image_url && (
+          <button type="button" className="sheet-action" onClick={savePicture}>
+            <DownloadIcon /> Save picture to phone
+          </button>
+        )}
+        <button
+          type="button"
+          className="sheet-action"
+          data-tone="danger"
+          onClick={() => {
+            setMenuOpen(false)
+            setConfirmDelete(true)
+          }}
+        >
+          <TrashIcon /> Delete note
+        </button>
+      </Sheet>
+
+      <Dialog
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={remove}
+        variant="destructive"
+        title="Delete this note?"
+        confirmLabel="Delete"
+      >
+        The note, its recording and its picture are removed for good.
+      </Dialog>
     </div>
   )
 }

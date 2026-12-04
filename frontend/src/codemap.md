@@ -1,40 +1,40 @@
 # frontend/src/
 
 ## Responsibility
-React 18 + TypeScript SPA entry point and top-level application wiring.
+Entry point and top-level wiring of the app.
 
-## Entry Points
-- `main.tsx` — `ReactDOM.createRoot` bootstrap.
-- `App.tsx` — Router, context providers, and `RequireReady` auth guard.
-- `index.css` — Global Tailwind base + custom utility classes (`aurora-bg`, `glass-input`).
+## Entry points
+- `main.tsx` — mounts React.
+- `App.tsx` — router, providers, and the gate that waits for the session.
+- `index.css` — Material 3 colour and shape tokens, and the app's component classes (`.screen`, `.card`, `.dock`, `.bottom-nav`, `.sheet`, …).
 
-## Provider Composition
+## Provider composition
 ```
 <BrowserRouter>
-  <AuthProvider>          ← anonymous Supabase session
-    <WorkspaceProvider>   ← multi-user workspace auto-bootstrap
-      <AppRoutes />
-    </WorkspaceProvider>
-  </AuthProvider>
-</BrowserRouter>
+  <SnackbarProvider>
+    <SessionProvider>      ← anonymous session and the one notebook
+      <WhenReady>          ← spinner, or "could not start" with retry
+        <NotesProvider>    ← every note, kept live
+          routes
 ```
 
-## Route Map
-| Path | Component | Notes |
-|------|-----------|-------|
-| `/` | `Home` (via `Layout`) | Recent notes dashboard |
-| `/notes` | `NotesList` | Search + list |
-| `/notes/:id` | `NoteDetail` | Realtime updates |
-| `/gallery` | `Gallery` | Image grid |
-| `/graph` | `GraphView` | Three.js 3D graph |
-| `/record` | `Record` | Full-screen, no Layout shell |
+## Routes
+| Path | Screen |
+|---|---|
+| `/` | `Timeline` |
+| `/notes/:id` | `NoteDetail` |
+| `/ask` | `Ask` |
+| `/threads` | `Threads` |
+| `/threads/:tag` | `ThreadDetail` |
 
-## Directory Map
-| Directory | Responsibility | Detailed Map |
-|-----------|---------------|--------------|
-| `components/` | Reusable UI: AudioRecorder, AudioPlayer, Layout, design-system atoms | [View](components/codemap.md) |
-| `contexts/` | Global state: Auth + Workspace providers | [View](contexts/codemap.md) |
-| `hooks/` | Browser API wrappers: useAudioRecorder | [View](hooks/codemap.md) |
-| `lib/` | Supabase client, DB types, edge function wrappers | [View](lib/codemap.md) |
-| `pages/` | Route-level views (9 pages) | [View](pages/codemap.md) |
-| `utils/` | Pure helpers: formatting, keyword analysis | [View](utils/codemap.md) |
+All routes render inside `Layout`. Anything else redirects to `/`.
+
+## Directories
+| Directory | Responsibility | Map |
+|---|---|---|
+| `components/` | Record dock, note card, player, layout, UI kit | [View](components/codemap.md) |
+| `contexts/` | Session and notes state | [View](contexts/codemap.md) |
+| `hooks/` | Android shell and keyboard hooks | [View](hooks/codemap.md) |
+| `lib/` | Supabase client, Edge Function calls, recorder, upload queue | [View](lib/codemap.md) |
+| `pages/` | The screens | [View](pages/codemap.md) |
+| `utils/` | Formatting, saving a picture | [View](utils/codemap.md) |

@@ -1,13 +1,8 @@
 # src/utils/
 
 ## Responsibility
-Pure utility functions with no side effects or React dependencies.
+Small helpers with no React in them.
 
 ## Modules
-- **formatting.ts** — `formatDateShort(dateStr)` → locale date string; `formatDurationPadded(ms)` → `"MM:SS"` padded string used in recorder UI.
-- **textAnalysis.ts** — `analyzeText(text)` → extracts keywords by stripping stop-words and counting frequency; mood analysis drives `GraphView` node colors.
-- **similarity.ts** — `parseEmbedding(value)` → tolerant 768-d vector parser (array or pgvector string form); `cosineSimilarity(a, b)` → pairwise score driving `GraphView` edges.
-
-## Integration
-- Consumed by: `pages/GraphView`, `pages/Home`, `pages/NotesList`, `pages/Record`, `pages/Gallery`
-- No external dependencies
+- **formatting.ts** — `formatClock` (`01:15`), `formatLength` (`1 min 15 s`), `formatDay` (`Today`, `Yesterday`, a date), `formatTime`, `formatMoment`.
+- **saveImageToDevice.ts** — saves a note's picture to `Pictures/Synapse Notes` through the native `ImageSaver` plugin, or downloads it in a browser. Returns the message to show.

@@ -1,73 +1,74 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { useEffect } from 'react'
-import { AuthProvider, useAuth } from './contexts/AuthContext'
-import { WorkspaceProvider, useWorkspace } from './contexts/WorkspaceContext'
+import { ReactNode, useEffect } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
-import Home from './pages/Home'
-import NotesList from './pages/NotesList'
-import NoteDetail from './pages/NoteDetail'
-import Gallery from './pages/Gallery'
-import GraphView from './pages/GraphView'
-import Record from './pages/Record'
-import { Spinner } from './components/ui/Spinner'
-import { SnackbarProvider } from './components/ui'
-import { useAndroidBackButton } from './hooks/useAndroidBackButton'
+import { Button, SnackbarProvider, Spinner } from './components/ui'
+import { NotesProvider } from './contexts/NotesContext'
+import { SessionProvider, useSessionState } from './contexts/SessionContext'
+import { useAndroidBackButton, useRecordShortcut } from './hooks/useAndroidShell'
 import { startUploadQueueSync } from './lib/syncUploads'
+import Ask from './pages/Ask'
+import NoteDetail from './pages/NoteDetail'
+import { ThreadDetail, Threads } from './pages/Threads'
+import Timeline from './pages/Timeline'
 
-// Show spinner while auth + workspace auto-bootstrap
-function RequireReady({ children }: { children: React.ReactNode }) {
-    const { loading: authLoading } = useAuth()
-    const { loading: wsLoading } = useWorkspace()
+/** Holds the app back until this device has its session and notebook. */
+function WhenReady({ children }: { children: ReactNode }) {
+  const { state, retry } = useSessionState()
 
-    if (authLoading || wsLoading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center">
-                <Spinner label="Starting Synapse..." />
-            </div>
-        )
-    }
+  if (state.status === 'ready') return <>{children}</>
 
-    return <>{children}</>
+  return (
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center px-8 text-center">
+      {state.status === 'starting' ? (
+        <Spinner label="Starting Synapse" />
+      ) : (
+        <>
+          <p className="text-title-large">Synapse could not start</p>
+          <p className="text-soft mt-2 max-w-[18rem] text-sm leading-relaxed">
+            It needs a connection the first time, to set up your notebook.
+          </p>
+          <Button className="mt-6" onClick={retry}>
+            Try again
+          </Button>
+        </>
+      )}
+    </div>
+  )
 }
 
-function AppRoutes() {
-    useAndroidBackButton()
+function Screens() {
+  useAndroidBackButton()
+  useRecordShortcut()
 
-    // Background worker: retry queued offline recordings on reconnect.
-    useEffect(() => startUploadQueueSync(), [])
+  // Recordings waiting on this phone are uploaded whenever there is a connection.
+  useEffect(() => startUploadQueueSync(), [])
 
-    return (
-        <Routes>
-            {/* Main app routes */}
-            <Route path="/" element={<RequireReady><Layout /></RequireReady>}>
-                <Route index element={<Home />} />
-                <Route path="notes" element={<NotesList />} />
-                <Route path="notes/:id" element={<NoteDetail />} />
-                <Route path="gallery" element={<Gallery />} />
-                <Route path="graph" element={<GraphView />} />
-            </Route>
-
-            {/* Record page - full screen, no Layout */}
-            <Route path="/record" element={<RequireReady><Record /></RequireReady>} />
-
-            {/* Catch-all */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-    )
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Timeline />} />
+        <Route path="notes/:id" element={<NoteDetail />} />
+        <Route path="ask" element={<Ask />} />
+        <Route path="threads" element={<Threads />} />
+        <Route path="threads/:tag" element={<ThreadDetail />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
 }
 
-function App() {
-    return (
-        <BrowserRouter>
-            <AuthProvider>
-                <WorkspaceProvider>
-                    <SnackbarProvider>
-                        <AppRoutes />
-                    </SnackbarProvider>
-                </WorkspaceProvider>
-            </AuthProvider>
-        </BrowserRouter>
-    )
+export default function App() {
+  return (
+    <BrowserRouter>
+      <SnackbarProvider>
+        <SessionProvider>
+          <WhenReady>
+            <NotesProvider>
+              <Screens />
+            </NotesProvider>
+          </WhenReady>
+        </SessionProvider>
+      </SnackbarProvider>
+    </BrowserRouter>
+  )
 }
-
-export default App

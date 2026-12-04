@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { formatClock } from '../utils/formatting';
 
 interface AudioPlayerProps {
     audioUrl: string;
@@ -6,13 +7,6 @@ interface AudioPlayerProps {
 }
 
 const SPEEDS = [1, 1.25, 1.5, 2];
-
-function formatClock(seconds: number): string {
-    if (!Number.isFinite(seconds) || seconds < 0) return '00:00';
-    const minutes = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-}
 
 export default function AudioPlayer({ audioUrl, duration }: AudioPlayerProps) {
     const audioRef = useRef<HTMLAudioElement>(null);
@@ -46,20 +40,25 @@ export default function AudioPlayer({ audioUrl, duration }: AudioPlayerProps) {
         }
     };
 
+    // A new recording resets the element's speed, so it is set again for each.
     useEffect(() => {
         if (audioRef.current) {
             audioRef.current.playbackRate = playbackSpeed;
         }
-    }, [playbackSpeed]);
+    }, [playbackSpeed, audioUrl]);
 
     useEffect(() => {
+        audioRef.current?.pause();
         setCurrentTime(0);
         setIsPlaying(false);
+    }, [audioUrl]);
+
+    useEffect(() => {
         setTotalDuration(duration || 0);
     }, [audioUrl, duration]);
 
     return (
-        <div className="rounded-2xl border border-accent/20 bg-[#0A0A0F]/80 p-4 shadow-elevation-2 backdrop-blur-glass">
+        <div className="card p-4">
             <audio
                 ref={audioRef}
                 src={audioUrl}
@@ -83,7 +82,7 @@ export default function AudioPlayer({ audioUrl, duration }: AudioPlayerProps) {
                     type="button"
                     onClick={togglePlayPause}
                     aria-label={isPlaying ? 'Pause' : 'Play'}
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-[#0A0A0F] shadow-glow transition-transform duration-200 hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-md3-primary text-md3-on-primary transition-transform duration-150 active:scale-95"
                 >
                     {isPlaying ? (
                         <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -105,17 +104,17 @@ export default function AudioPlayer({ audioUrl, duration }: AudioPlayerProps) {
                         step="0.1"
                         value={Math.min(currentTime, totalDuration || 0)}
                         onChange={handleSeek}
-                        className="w-full accent-[#C8FF00]"
+                        className="h-12 w-full accent-[#C8FF00]"
                         aria-label="Seek audio"
                     />
-                    <div className="mt-1 flex justify-between text-xs tabular-nums text-md3-on-surface-variant">
+                    <div className="-mt-2 flex justify-between text-xs tabular-nums text-md3-on-surface-variant">
                         <span>{formatClock(currentTime)}</span>
                         <span>{formatClock(totalDuration)}</span>
                     </div>
                 </div>
             </div>
 
-            <div className="mt-3 flex items-center gap-1.5 border-t border-white/10 pt-3" role="group" aria-label="Playback speed">
+            <div className="mt-2 flex items-center gap-1 border-t border-md3-outline-variant/70 pt-2" role="group" aria-label="Playback speed">
                 <span className="mr-1 text-xs text-md3-on-surface-variant">Speed</span>
                 {SPEEDS.map((speed) => (
                     <button
@@ -124,10 +123,10 @@ export default function AudioPlayer({ audioUrl, duration }: AudioPlayerProps) {
                         onClick={() => handleSpeedChange(speed)}
                         aria-pressed={playbackSpeed === speed}
                         aria-label={`Set playback speed to ${speed}x`}
-                        className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors min-h-[36px] ${
+                        className={`min-h-[48px] min-w-[48px] rounded-full px-2 text-sm font-semibold transition-colors ${
                             playbackSpeed === speed
-                                ? 'bg-accent text-[#0A0A0F]'
-                                : 'border border-white/10 text-md3-on-surface-variant hover:border-accent/40 hover:text-white'
+                                ? 'bg-md3-primary-container text-md3-on-primary-container'
+                                : 'text-md3-on-surface-variant'
                         }`}
                     >
                         {speed}x
