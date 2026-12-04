@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'Synapse Notes',
   webDir: 'dist',
   // The colour behind the page while it loads, so there is no white flash.
-  backgroundColor: '#050505',
+  backgroundColor: '#15372C',
 };
 
 export default config;

@@ -1,18 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The record button as it looks in the app: a rufous disc with the N. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp"
     android:height="48dp"
     android:viewportWidth="48"
     android:viewportHeight="48">
     <path
-        android:fillColor="#C8FF00"
+        android:fillColor="#AC0E0E"
         android:pathData="M24,24m-22,0a22,22 0,1 1,44 0a22,22 0,1 1,-44 0" />
     <path
-        android:fillColor="#0A0A0F"
-        android:pathData="M24,12a4.5,4.5 0,0 0,-4.5 4.5v7a4.5,4.5 0,0 0,9 0v-7A4.5,4.5 0,0 0,24 12z" />
-    <path
-        android:strokeColor="#0A0A0F"
-        android:strokeWidth="2.5"
+        android:strokeColor="#FCEFE8"
+        android:strokeWidth="3.75"
         android:strokeLineCap="round"
-        android:pathData="M15.5,23a8.5,8.5 0,0 0,17 0M24,31.5v4.5" />
+        android:strokeLineJoin="round"
+        android:pathData="M17.125,32.125V15.875L30.875,32.125V15.875" />
 </vector>
