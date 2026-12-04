@@ -5,7 +5,7 @@ NODAYSIDLE quality bar: 9.7/10. Ship installable, polished apps. Finished beats 
 ## Rules
 
 - Subsystem rules live in `.claude/rules/` (path-scoped to `frontend/`, `supabase/`, `assets/`, `docs/`).
-- Never put Supabase service-role or OpenRouter keys in `frontend/`; never commit secrets or local credentials.
+- Never put the Supabase service-role key or a model provider key (Mistral, DeepSeek, Anthropic, OpenRouter) in `frontend/`; never commit secrets or local credentials.
 - Zero TypeScript `any`; type all Supabase RPC results and edge function payloads.
 - Keep `AGENTS.md` files operational and true to live files: no progress logs, task history or implementation receipts.
 - Ask for explicit NDI approval before any action that can destroy, expose, publish, spend, deploy, or permanently alter project state:

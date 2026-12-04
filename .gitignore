@@ -15,6 +15,7 @@ frontend/android/app/src/main/assets/capacitor.config.json
 frontend/android/app/src/main/assets/capacitor.plugins.json
 frontend/android/app/src/main/res/xml/config.xml
 *.apk
+*.apk.sha256
 *.aab
 *.aar
 *.ap_

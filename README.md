@@ -21,131 +21,114 @@
 <h1 align="center">Synapse Notes</h1>
 
 <p align="center">
-  <strong>Voice-first Android notes app with transcription, embeddings, and graph-based exploration.</strong><br>
-  Speak → transcribe → embed → image → Home.
+  <strong>A voice notebook for one person, on Android.</strong><br>
+  Hold to talk. The note comes back titled, summarised, tagged and illustrated, and you can ask your notes questions.
 </p>
 
 <p align="center">
-  <a href="https://github.com/nodaysidle/synapse-notes/releases/download/v0.4.5/synapse-notes-0.4.5-debug.apk"><strong>Download v0.4.5 debug APK</strong></a>
+  <a href="https://github.com/nodaysidle/synapse-notes/releases/download/v0.5.0/synapse-notes-0.5.0-debug.apk"><strong>Download v0.5.0 debug APK</strong></a>
   ·
-  <a href="https://github.com/nodaysidle/synapse-notes/releases/tag/v0.4.5">v0.4.5 release</a>
+  <a href="https://github.com/nodaysidle/synapse-notes/releases/tag/v0.5.0">v0.5.0 release</a>
   ·
   <a href="https://github.com/nodaysidle/synapse-notes/releases">All releases</a>
 </p>
 
 <p align="center">
   <img alt="Android" src="https://img.shields.io/badge/Android-24%2B-C8FF00?style=flat-square&logo=android&logoColor=0A0A0F">
-  <img alt="Version" src="https://img.shields.io/badge/v0.4.5-debug-6B6B80?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/v0.5.0-debug-6B6B80?style=flat-square">
   <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black">
   <img alt="Supabase" src="https://img.shields.io/badge/Backend-Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white">
-  <img alt="OpenRouter" src="https://img.shields.io/badge/AI-OpenRouter-6467F2?style=flat-square">
   <img alt="License" src="https://img.shields.io/badge/License-MIT-F0F0F5?style=flat-square">
 </p>
 
-## The journey
-
-Synapse Notes exists for one path: spoken words become a note you can open in a graph.
+## How a note is made
 
 ```text
-Spoken words
-  → mic capture → Supabase Storage
-  → OpenRouter transcription
-       title = first sentence of the transcript
-  → OpenRouter embedding (768-d, stored on the note)
-  → OpenRouter image (optional companion visual)
-  → note lands on Home   ← capture pipeline ends here
-
-Open Graph (nav): 3D visualization of your notes.
-  Edges appear only when two notes share ≥2 keywords.
+Hold the button, talk, let go
+  → the recording is kept on the phone, then uploaded (it waits if you are offline)
+  → the server takes over, so you can lock the phone or leave the app
+       1. Transcribe      speech to text
+       2. Distill         title, summary, tags, to-dos, and what the picture should show
+       3. Embed + paint   a 768-d vector for search, and a picture, at the same time
+  → the card on the Timeline fills in as each stage finishes
 ```
-
-Speak → transcribe → embed → image is the automatic capture pipeline. Graph visualization is the product story’s destination — a **screen you open**, not a final pipeline stage that every note runs through.
 
 | Stage | What happens |
 |---|---|
-| **Speak** | Tap the muted-green mic. Audio uploads to Supabase Storage. |
-| **Transcribe** | OpenRouter turns speech into text. Title = first sentence. |
-| **Embed** | A 768-d vector is stored with the note (used later for similar-notes on detail). |
-| **Image** | An optional image is generated and stored. Failure here does **not** drop the note. |
-| **Home** | Pipeline ends: the note shows up under the mic (last **5** notes). |
+| **Record** | Hold the button at the bottom of the screen and release to keep the take. Slide up to discard. Tap once for hands-free recording. |
+| **Transcribe** | The recording becomes text, in the language you spoke. |
+| **Distill** | A model writes the title, a short summary, up to three tags, any to-dos you mentioned, and a subject for the picture. |
+| **Embed** | A vector is stored with the note. Search by meaning, "Connects to" and Ask all use it. |
+| **Paint** | A picture is drawn for the note in one fixed style. If this fails, the note is still complete. |
 
-**Graph (screen):** Open anytime from nav. Three.js 3D view; links today are **shared keywords** (≥2), not embedding edges / `match_notes`. A note with no keyword overlap appears as an isolated node.
+A recording is never thrown away because a later step failed: a note that fails shows **Try again**, which reuses the stored recording.
 
-Statuses while the pipeline runs: Home, Notes, and note detail show **Queued** → **Live** → **Ready**, or **Failed**. Retry reuses the stored audio — no re-record required. Images can be saved to `Pictures/Synapse Notes` on the phone.
+Android only (`com.synapse.notes`), sideloaded as a debug APK. There are no accounts and nothing to set up: the first launch signs the phone in anonymously and creates its notebook.
 
-Android only (`com.synapse.notes`). Debug APK sideload — no iOS, no Play Store. First launch: anonymous auth and an auto-created **My Notes** space. No join or workspace onboarding.
+## What's on screen
 
-## What’s on screen (v0.4.5)
-
-Phone-tested on a **Xiaomi M2007J3SY** (Android 12). Notes and Gallery are compact single-column layouts (no sideways scroll). Bottom nav (**Capture** / **Notes** / **Gallery** / **Graph**) stays visible and tappable. Android Back pops in-app history and only exits the app from Home; the Capture tab stays `/` (Home).
-
-| Screen | Role in the journey |
+| Screen | What it is for |
 |---|---|
-| **Home** | Start: void black, centered muted-green mic, header “Synapse Notes”. Lists the last **5** notes under the mic (status **Live** while in flight). Unchanged in v0.4.3. |
-| **Record** | Capture the spoken words that enter the pipeline. |
-| **Note detail** | Watch status (**Live** while in flight), read transcript, retry, view image. Optional **similar notes** via the `semantic-search` Edge Function (embeddings). |
-| **Gallery** | Browse generated images in a compact single-column layout; save to device gallery. |
-| **Graph** | Screen you open: 3D note visualization (keyword links ≥2, not embedding edges). |
-| **Notes** | Full list (`/notes`) in a compact single-column layout; empty copy is “No notes yet.” Filter is substring `includes()` on title / transcript / **content** — not semantic search. |
+| **Timeline** | Every note, newest first, as a card with its picture, title, summary, tags and to-do count. Search matches words at once and then adds notes related by meaning. |
+| **Ask** | Ask a question about what you have recorded. The answer is written only from your notes and lists the ones it used. |
+| **Threads** | Notes gathered by tag. Open a thread to read everything you have said on one subject. |
+| **Note** | Picture, summary, to-dos, the recording with speed control, the full text, and the notes it connects to. Edit the title and text, paint a new picture, save the picture to the phone, or delete the note. |
 
-**Not in the UI:** `ask-notes` (Edge Function exists; no screen calls it). Embeddings are stored; the list filter and graph edges do not use them yet. Similar-notes on detail does.
+The record button is on the Timeline and Threads. Long-press the app icon for a **Record** shortcut that opens the app already recording.
 
-## Models (OpenRouter)
+Notes made before 0.5.0 have no summary or tags. The Timeline offers to upgrade them in one tap; that also replaces their pictures, and keeps any title you typed yourself.
 
-All of the journey’s AI steps run in Supabase Edge Functions. The OpenRouter key is never in the APK.
+## Models
 
-| Step in the journey | Primary | Fallback |
-|---|---|---|
-| Transcribe | `openai/gpt-4o-mini-transcribe` | `openai/whisper-large-v3`, `google/chirp-3` |
-| Embed | `google/gemini-embedding-001` (768-d) | — (single model; no fallback in repo) |
-| Image | `krea/krea-2-medium-turbo` | `google/gemini-3.1-flash-lite-image` |
-| Ask notes (no UI) | `openai/gpt-5.6-luna` | `google/gemini-2.5-flash-lite` |
+Every model call runs in a Supabase Edge Function. No provider key is in the APK.
 
-Overrides: [`supabase/.env.example`](supabase/.env.example). Keep embeddings at 768 dimensions unless you migrate the schema and re-embed every note.
+| Step | Model | Called through | If it fails |
+|---|---|---|---|
+| Transcribe | `voxtral-mini-transcribe-3` | Mistral | `openai/gpt-4o-mini-transcribe` on OpenRouter |
+| Distill | `deepseek-flash` | DeepSeek | `claude-haiku-5-5` on Anthropic |
+| Embed | `google/gemini-embedding-001` (768-d) | OpenRouter | the note is marked failed and can be retried |
+| Paint | `black-forest-labs/flux-3-1-image` | OpenRouter | `bytedance-seed/seedream-5-0-flash`, then no picture |
+| Ask | `claude-sonnet-5-5` | Anthropic | `deepseek-flash` on DeepSeek |
+
+Overrides are listed in [`supabase/.env.example`](supabase/.env.example). Keep embeddings at 768 dimensions unless you migrate the schema and re-embed every note.
 
 ## Stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 18, TypeScript, Vite 5, Tailwind CSS 3 |
-| Android | Capacitor 8, `com.synapse.notes`, MediaStore image saver |
-| Graph | Three.js |
-| Backend | Supabase (Postgres, Storage, Realtime, Edge Functions) |
-| AI | OpenRouter |
+| App | React 18, TypeScript, Vite 5, Tailwind CSS 3 |
+| Android | Capacitor 8, `com.synapse.notes` |
+| Backend | Supabase: Postgres with pgvector, Storage, Realtime, Edge Functions |
+| Models | Mistral, DeepSeek, Anthropic, OpenRouter |
 
 ## Install the APK
 
-The APK is how you walk the journey on a phone.
+1. Download [`synapse-notes-0.5.0-debug.apk`](https://github.com/nodaysidle/synapse-notes/releases/download/v0.5.0/synapse-notes-0.5.0-debug.apk) from the [v0.5.0 release](https://github.com/nodaysidle/synapse-notes/releases/tag/v0.5.0).
+2. Sideload it on Android 7.0 (API 24) or newer. Allow installs from unknown sources for your file manager or browser.
 
-1. Download [`synapse-notes-0.4.5-debug.apk`](https://github.com/nodaysidle/synapse-notes/releases/download/v0.4.5/synapse-notes-0.4.5-debug.apk) from the [v0.4.5 release](https://github.com/nodaysidle/synapse-notes/releases/tag/v0.4.5).
-2. Sideload on Android 24+. Allow install from unknown sources for your file manager/browser.
-3. Debug-signed testing build — not a Play Store release.
+It is a debug-signed build for testing, not a Play Store release.
 
-Verify the download ([SHA-256 checksum](https://github.com/nodaysidle/synapse-notes/releases/download/v0.4.5/synapse-notes-0.4.5-debug.apk.sha256)):
+Verify the download ([SHA-256 checksum](https://github.com/nodaysidle/synapse-notes/releases/download/v0.5.0/synapse-notes-0.5.0-debug.apk.sha256)):
 
-| Asset | SHA256 |
-|-------|--------|
-| `synapse-notes-0.4.5-debug.apk` | `0f4cb1baf1645c84d6f68c3520383f84b3149c4647d41fab2819a358a42ecd29` |
+| Asset | SHA-256 |
+|---|---|
+| `synapse-notes-0.5.0-debug.apk` | `13deb33e6aaef58ee417ade5aa80785747283ee44c3c7ef8e492602929b663fe` |
 
 ```bash
-sha256sum -c synapse-notes-0.4.5-debug.apk.sha256
+sha256sum -c synapse-notes-0.5.0-debug.apk.sha256
 ```
 
-Upgrading from v0.4.3: this build is signed with a different debug key, so uninstall v0.4.3 first (local notes on the device are removed; notes in Supabase are kept).
-
-Sideloaded and phone-tested on a **Xiaomi M2007J3SY** (Android 12).
+**Upgrading.** Android installs this over an existing copy only if both were signed with the same debug key. The v0.4.5 APK attached to its GitHub release was signed with a different key, so over that copy the install is refused. Do not uninstall to get around it: the app signs in anonymously, so a fresh install is a new, empty notebook and the old notes can no longer be reached.
 
 ## Run locally
 
 ### Requirements
 
-- Node.js 18+
-- npm
-- Supabase project URL and anon/publishable key
-- Supabase CLI for function deploy
-- JDK 21 + Android SDK for APK builds
+- Node.js 18 or newer, with npm
+- A Supabase project, and the Supabase CLI
+- JDK 21 and the Android SDK for APK builds
 
-### Frontend
+### App
 
 ```bash
 cd frontend
@@ -163,50 +146,46 @@ VITE_SUPABASE_ANON_KEY=your-publishable-key
 ```bash
 npm run typecheck
 npm run build
-# optional: npm run dev
 ```
 
-### Supabase Edge Functions
+### Backend
 
-Keep `OPENROUTER_API_KEY` in Supabase secrets — not in Vite env or the APK.
+Provider keys live in Supabase secrets, never in Vite env or the APK.
 
 ```bash
-cp supabase/.env.example supabase/.env.local
-# put OPENROUTER_API_KEY in supabase/.env.local (gitignored)
+cp supabase/.env.example supabase/.env.local   # gitignored; fill in the four keys
 supabase secrets set --env-file supabase/.env.local
-supabase functions deploy transcribe --no-verify-jwt
-supabase functions deploy generate-image --no-verify-jwt
-supabase functions deploy generate-embedding --no-verify-jwt
-supabase functions deploy semantic-search --no-verify-jwt
+supabase db push
+supabase functions deploy process-note --no-verify-jwt
 supabase functions deploy ask-notes --no-verify-jwt
+supabase functions deploy semantic-search --no-verify-jwt
+supabase functions deploy delete-note --no-verify-jwt
 ```
 
-### Android debug APK (local)
+The functions are deployed without the gateway's JWT check because they check the caller themselves: each one reads the phone's session token and works only on that phone's notebook.
+
+### Android debug APK
 
 ```bash
 cd frontend
 npm run build
 npx cap sync android
 cd android
-./gradlew assembleDebug
+JAVA_HOME=/path/to/jdk-21 ./gradlew assembleDebug
 ```
 
-Artifact:
-
-```text
-frontend/android/app/build/outputs/apk/debug/app-debug.apk
-```
+The APK is written to `frontend/android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Repository map
 
 ```text
 synapse-notes/
-├── assets/           # brand assets
-├── frontend/         # React app + Capacitor Android shell
-├── shared/           # shared TypeScript types
-├── supabase/         # Edge Functions + migrations
-├── docs/             # project docs
-└── prompts/          # agent prompt templates
+├── assets/      # icon artwork
+├── frontend/    # React app and the Capacitor Android project
+├── supabase/    # Edge Functions and migrations
+├── docs/        # release notes and retained engineering notes
+├── Scripts/     # release helpers
+└── prompts/     # agent prompt templates
 ```
 
 ## License

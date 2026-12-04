@@ -1,61 +1,49 @@
-# Repository Atlas: synapse-notes
+# Repository atlas: synapse-notes
 
-## Project Purpose
+## Purpose
 
-**Synapse Notes** is a voice-first AI notes app. You speak, the app transcribes the note, enriches it with an optional generated image, and stores an embedding. Embeddings power "similar notes" on note detail (via `semantic-search`). The 3D graph links notes that share at least 2 keywords.
+Synapse Notes is a voice notebook for one person on Android. You hold a button and talk; the server turns the recording into a note with a title, summary, tags, to-dos and a picture, and stores an embedding so notes can be searched by meaning and asked about.
 
-Distributed as:
+It ships as a sideloaded Android APK (Capacitor 8, `com.synapse.notes`). The React app is the APK's interface and is not published as a website.
 
-- **Android APK only** (Capacitor 8, `com.synapse.notes`, debug APK sideload). The Vite/React frontend is the app's UI layer and is not shipped as a separate web app.
+> **History:** the project began as a shared-workspace web app (see `docs/plans/2026-01-25-*`, superseded). The `workspaces` and `workspace_members` tables remain as the container for one person's notebook.
 
-> **History:** the project began from a web plan (Supabase + Vercel web app with workspace collaboration; see `docs/plans/2026-01-25-*`, now superseded) and evolved into the Android APK described in the root `README.md`.
-
-## Data Flow
+## Data flow
 
 ```text
-Record voice
-  -> upload audio to Supabase Storage
-  -> transcribe through Supabase Edge Function
-  -> generate image + embedding
-  -> store note, media, and vector data in Supabase/Postgres
-  -> surface notes through search, gallery, and graph views
+Recording on the phone
+  -> queued on the phone, uploaded to Supabase Storage
+  -> note row inserted, `process-note` started
+  -> server: speech to text -> distill -> embedding + picture
+  -> the app follows the note row over Realtime
 ```
 
-## System Entry Points
+## Entry points
 
-- `frontend/src/main.tsx` — React app bootstrap
-- `frontend/src/App.tsx` — router and provider composition
-- `frontend/android/` — Capacitor Android shell
-- `supabase/functions/` — Edge functions in Deno/TypeScript
-- `supabase/migrations/` — PostgreSQL schema, RLS, and pgvector setup
+- `frontend/src/main.tsx`, `frontend/src/App.tsx` — the app
+- `frontend/android/` — the Capacitor Android project
+- `supabase/functions/` — Edge Functions (Deno, TypeScript)
+- `supabase/migrations/` — schema, row level security, pgvector
 
-## Tech Stack
+## Edge Functions
 
-- Frontend: React 18, TypeScript, Vite 5, Tailwind CSS 3
-- Mobile: Capacitor 8 Android
-- 3D Graph: Three.js
-- Backend: Supabase PostgreSQL, Storage, Realtime, Edge Functions
-- Vector Search: pgvector cosine similarity
-- AI integrations: transcription, image generation, and embeddings through edge functions
+- `process-note` — the whole pipeline; modes `full`, `refresh`, `image`, `embed`
+- `ask-notes` — answers a question from the closest notes
+- `semantic-search` — notes closest to a note or to a phrase
+- `delete-note` — removes a note with its recording and picture
+- `_shared/` — one module per provider, plus `http`, `auth`, `cors`, `distill`, `storage`
 
-## Directory Map
+## Directory map
 
-- `frontend/src/` — SPA entry, router, provider composition
-- `frontend/src/components/` — reusable UI components
-- `frontend/src/contexts/` — auth and workspace state
-- `frontend/src/hooks/` — browser API wrappers such as audio recording
-- `frontend/src/lib/` — Supabase client, DB types, edge function wrappers
-- `frontend/src/pages/` — route-level views
-- `frontend/src/utils/` — formatting and text-analysis helpers
-- `frontend/android/` — Capacitor Android native project
-- `supabase/functions/` — edge functions: transcribe, generate-image, generate-embedding, semantic-search, ask-notes
-- `supabase/migrations/` — database migrations and pgvector setup
-- `shared/types/` — shared TypeScript types
+- `frontend/` — [map](../../frontend/codemap.md)
+- `supabase/` — rules in `.claude/rules/supabase.md`
+- `assets/` — icon artwork
+- `docs/releases/` — release notes
+- `Scripts/` — release helpers
 
-## Key Design Decisions
+## Key decisions
 
-- Anonymous auth first: Supabase anonymous sign-in on first launch.
-- Workspace model: notes are scoped to a workspace.
-- Realtime updates: notes can update as transcription and enrichment complete.
-- pgvector: embeddings support semantic search.
-- No custom backend server: server logic lives in Supabase Edge Functions.
+- One person, no accounts: Supabase anonymous sign-in on first launch. A fresh install is a new notebook.
+- The server owns processing, so a locked phone cannot strand a note.
+- Each model step calls its provider directly and has a fallback on a different provider.
+- Embeddings stay at 768 dimensions (`google/gemini-embedding-001`).
