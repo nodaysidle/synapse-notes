@@ -1,156 +1,81 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.91.1";
-import { getCorsHeaders } from "../_shared/cors.ts";
+import { requireCaller } from "../_shared/auth.ts";
+import {
+  errorResponse,
+  HttpError,
+  json,
+  preflight,
+  readJsonObject,
+} from "../_shared/http.ts";
 import { createEmbedding } from "../_shared/openrouter.ts";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+/**
+ * Finds notes by meaning: either the notes closest to one note (`noteId`,
+ * used for "connects to") or the notes closest to a phrase (`query`).
+ */
+
+const MAX_RESULTS = 12;
+
+function parseEmbedding(value: unknown): number[] | null {
+  // PostgREST returns a pgvector column as the string "[0.1,0.2,…]".
+  if (Array.isArray(value)) return value as number[];
+  if (typeof value !== "string") return null;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed as number[] : null;
+  } catch {
+    return null;
+  }
+}
 
 serve(async (req) => {
-  const corsH = getCorsHeaders(req);
-
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsH });
-  }
+  const early = preflight(req);
+  if (early) return early;
 
   try {
-    const { query, workspaceId, noteId, limit = 5 } = await req.json();
-
-    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
-      return new Response(
-        JSON.stringify({ error: "Server configuration error" }),
-        {
-          status: 500,
-          headers: { ...corsH, "Content-Type": "application/json" },
-        },
-      );
+    const body = await readJsonObject(req);
+    const noteId = typeof body.noteId === "string" ? body.noteId : null;
+    const query = typeof body.query === "string" ? body.query.trim() : "";
+    const limit = Math.min(
+      Math.max(typeof body.limit === "number" ? Math.floor(body.limit) : 5, 1),
+      MAX_RESULTS,
+    );
+    if (!noteId && !query) {
+      throw new HttpError(400, "Either noteId or query is required");
     }
 
-    // Validate the user's auth token to verify workspace membership
-    const authHeader = req.headers.get("authorization");
-    if (authHeader) {
-      const userClient = createClient(
-        SUPABASE_URL,
-        Deno.env.get("SUPABASE_ANON_KEY") || SUPABASE_SERVICE_ROLE_KEY,
-        {
-          global: { headers: { Authorization: authHeader } },
-        },
-      );
-      const { data: { user } } = await userClient.auth.getUser();
+    const caller = await requireCaller(req);
 
-      if (user && workspaceId) {
-        // Verify user is a member of the workspace
-        const adminClient = createClient(
-          SUPABASE_URL,
-          SUPABASE_SERVICE_ROLE_KEY,
-        );
-        const { data: membership } = await adminClient
-          .from("workspace_members")
-          .select("id")
-          .eq("workspace_id", workspaceId)
-          .eq("user_id", user.id)
-          .single();
-
-        if (!membership) {
-          return new Response(
-            JSON.stringify({ error: "Not authorized for this workspace" }),
-            {
-              status: 403,
-              headers: { ...corsH, "Content-Type": "application/json" },
-            },
-          );
-        }
-      }
-    }
-
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-
-    let queryEmbedding: number[];
-
-    // If noteId provided, use that note's embedding; otherwise generate from query text
+    let embedding: number[];
     if (noteId) {
-      const { data: note, error: noteError } = await supabase
+      const { data, error } = await caller.admin
         .from("notes")
         .select("embedding")
         .eq("id", noteId)
-        .single();
+        .eq("workspace_id", caller.notebookId)
+        .maybeSingle();
+      if (error) throw new Error(`Note lookup failed: ${error.message}`);
 
-      if (noteError || !note?.embedding) {
-        return new Response(
-          JSON.stringify({ error: "Note not found or has no embedding" }),
-          {
-            status: 404,
-            headers: { ...corsH, "Content-Type": "application/json" },
-          },
-        );
-      }
-      queryEmbedding = note.embedding;
-    } else if (query) {
-      // Query and stored note vectors must use the same model and 768 dimensions.
-      queryEmbedding = (await createEmbedding(query)).embedding;
+      const stored = parseEmbedding(
+        (data as { embedding: unknown } | null)?.embedding,
+      );
+      // A note that is still being processed has nothing to compare yet.
+      if (!stored) return json(req, { notes: [] });
+      embedding = stored;
     } else {
-      return new Response(
-        JSON.stringify({ error: "Either query or noteId is required" }),
-        {
-          status: 400,
-          headers: { ...corsH, "Content-Type": "application/json" },
-        },
-      );
+      embedding = await createEmbedding(query.slice(0, 500));
     }
 
-    // Search for similar notes using cosine similarity via pgvector
-    const { data: similarNotes, error: searchError } = await supabase.rpc(
-      "match_notes",
-      {
-        query_embedding: queryEmbedding,
-        match_workspace_id: workspaceId,
-        match_count: limit + 1, // +1 to exclude the source note if searching by noteId
-        exclude_note_id: noteId || null,
-      },
-    );
+    const { data, error } = await caller.admin.rpc("match_notes", {
+      query_embedding: embedding,
+      match_workspace_id: caller.notebookId,
+      match_count: limit,
+      exclude_note_id: noteId,
+    });
+    if (error) throw new Error(`Note search failed: ${error.message}`);
 
-    if (searchError) {
-      console.error("Search error:", searchError);
-      // If the function doesn't exist, return empty results
-      if (
-        searchError.message?.includes("function") ||
-        searchError.code === "42883"
-      ) {
-        return new Response(
-          JSON.stringify({
-            notes: [],
-            message:
-              "Semantic search not configured. Run the database migration to enable.",
-          }),
-          { headers: { ...corsH, "Content-Type": "application/json" } },
-        );
-      }
-      return new Response(
-        JSON.stringify({ error: "Search failed" }),
-        {
-          status: 500,
-          headers: { ...corsH, "Content-Type": "application/json" },
-        },
-      );
-    }
-
-    // Filter out the source note and limit results
-    const results = (similarNotes || [])
-      .filter((note: any) => note.id !== noteId)
-      .slice(0, limit);
-
-    return new Response(
-      JSON.stringify({ notes: results }),
-      { headers: { ...corsH, "Content-Type": "application/json" } },
-    );
+    return json(req, { notes: data ?? [] });
   } catch (error) {
-    console.error("Semantic search error:", error);
-    return new Response(
-      JSON.stringify({ error: "Internal server error" }),
-      {
-        status: 500,
-        headers: { ...corsH, "Content-Type": "application/json" },
-      },
-    );
+    return errorResponse(req, error);
   }
 });

@@ -1,137 +1,156 @@
-const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
-const APP_REFERER = "https://github.com/nodaysidle/synapse-notes";
-const APP_TITLE = "Synapse Notes";
+import { envOr, providerFetch, requireEnv } from "./http.ts";
+import { audioExtension, type Transcript } from "./mistral.ts";
 
-interface OpenRouterErrorResponse {
-  error?: {
-    message?: string;
-  };
-}
+const BASE_URL = "https://openrouter.ai/api/v1";
 
-export class OpenRouterRequestError extends Error {
-  constructor(
-    public readonly model: string,
-    public readonly status: number,
-    message: string,
-  ) {
-    super(message);
-    this.name = "OpenRouterRequestError";
-  }
-}
-
-function apiKey(): string {
-  const key = Deno.env.get("OPENROUTER_API_KEY")?.trim();
-  if (!key) throw new Error("OPENROUTER_API_KEY not configured");
-  return key;
-}
-
-export function configuredModels(
-  primaryEnv: string,
-  primaryDefault: string,
-  fallbackEnv: string,
-  fallbackDefaults: string[],
-): string[] {
-  const primary = Deno.env.get(primaryEnv)?.trim() || primaryDefault;
-  const configuredFallbacks = Deno.env.get(fallbackEnv)
-    ?.split(",")
-    .map((model) => model.trim())
-    .filter(Boolean);
-  return [
-    ...new Set([
-      primary,
-      ...(configuredFallbacks?.length ? configuredFallbacks : fallbackDefaults),
-    ]),
-  ];
-}
-
-export async function openRouterRequest<T>(
+function post<T>(
   path: string,
-  model: string,
   body: Record<string, unknown>,
+  timeoutMs: number,
 ): Promise<T> {
-  const response = await fetch(`${OPENROUTER_BASE_URL}${path}`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey()}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": APP_REFERER,
-      "X-Title": APP_TITLE,
+  return providerFetch<T>(
+    "openrouter",
+    `${BASE_URL}${path}`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${requireEnv("OPENROUTER_API_KEY")}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://github.com/nodaysidle/synapse-notes",
+        "X-Title": "Synapse Notes",
+      },
+      body: JSON.stringify(body),
     },
-    body: JSON.stringify({ model, ...body }),
-  });
-
-  const rawBody = await response.text();
-  let data: T & OpenRouterErrorResponse;
-  try {
-    data = rawBody ? JSON.parse(rawBody) : {};
-  } catch {
-    throw new OpenRouterRequestError(
-      model,
-      response.status,
-      "OpenRouter returned an invalid JSON response",
-    );
-  }
-
-  if (!response.ok) {
-    const detail = data.error?.message?.slice(0, 300) ||
-      `request failed with status ${response.status}`;
-    throw new OpenRouterRequestError(model, response.status, detail);
-  }
-
-  return data;
+    timeoutMs,
+  );
 }
+
+// ── Embeddings ──────────────────────────────────────────────────────────────
+
+/** The pgvector column and `match_notes` are both vector(768). */
+export const EMBEDDING_DIMENSIONS = 768;
+const EMBEDDING_INPUT_LIMIT = 8000;
 
 interface EmbeddingResponse {
   data?: Array<{ embedding?: number[] }>;
 }
 
-export async function createEmbedding(
-  text: string,
-): Promise<{ embedding: number[]; model: string }> {
-  const model = Deno.env.get("OPENROUTER_EMBEDDING_MODEL")?.trim() ||
-    "google/gemini-embedding-001";
-  const dimensions = Number(
-    Deno.env.get("OPENROUTER_EMBEDDING_DIMENSIONS") || "768",
+/**
+ * Notes and questions must be embedded by the same model, or similarity
+ * between them means nothing. Changing the model means re-embedding every note.
+ */
+export async function createEmbedding(text: string): Promise<number[]> {
+  const model = envOr(
+    "OPENROUTER_EMBEDDING_MODEL",
+    "google/gemini-embedding-001",
   );
-
-  if (!Number.isInteger(dimensions) || dimensions !== 768) {
-    throw new Error(
-      "OPENROUTER_EMBEDDING_DIMENSIONS must remain 768 for the current pgvector schema",
-    );
-  }
-
-  const response = await openRouterRequest<EmbeddingResponse>(
-    "/embeddings",
+  const response = await post<EmbeddingResponse>("/embeddings", {
     model,
-    {
-      input: text,
-      dimensions,
-      encoding_format: "float",
-    },
-  );
-  const embedding = response.data?.[0]?.embedding;
+    input: text.slice(0, EMBEDDING_INPUT_LIMIT),
+    dimensions: EMBEDDING_DIMENSIONS,
+    encoding_format: "float",
+  }, 30_000);
 
-  if (!embedding || embedding.length !== dimensions) {
+  const embedding = response.data?.[0]?.embedding;
+  if (!embedding || embedding.length !== EMBEDDING_DIMENSIONS) {
     throw new Error(
-      `OpenRouter returned ${
-        embedding?.length || 0
-      } embedding dimensions; expected ${dimensions}`,
+      `openrouter returned ${
+        embedding?.length ?? 0
+      } embedding dimensions; expected ${EMBEDDING_DIMENSIONS}`,
     );
   }
-
-  return { embedding, model };
+  return embedding;
 }
 
-export function responseText(content: unknown): string {
-  if (typeof content === "string") return content.trim();
-  if (!Array.isArray(content)) return "";
+// ── Speech to text (fallback when Mistral is unavailable) ───────────────────
 
-  return content
-    .map((part) => {
-      if (!part || typeof part !== "object") return "";
-      const text = (part as { text?: unknown }).text;
-      return typeof text === "string" ? text : "";
-    })
-    .join("")
-    .trim();
+interface TranscriptionResponse {
+  text?: string;
+}
+
+function toBase64(bytes: Uint8Array): string {
+  const parts: string[] = [];
+  const chunkSize = 8192;
+  for (let index = 0; index < bytes.length; index += chunkSize) {
+    parts.push(
+      String.fromCharCode(...bytes.subarray(index, index + chunkSize)),
+    );
+  }
+  return btoa(parts.join(""));
+}
+
+export async function transcribeWithOpenRouter(
+  audio: Blob,
+  mimeType: string,
+): Promise<Transcript> {
+  const model = envOr("STT_FALLBACK_MODEL", "openai/gpt-4o-mini-transcribe");
+  const response = await post<TranscriptionResponse>("/audio/transcriptions", {
+    model,
+    input_audio: {
+      data: toBase64(new Uint8Array(await audio.arrayBuffer())),
+      format: audioExtension(mimeType),
+    },
+    temperature: 0,
+  }, 90_000);
+
+  const text = response.text?.trim();
+  if (!text) throw new Error("openrouter returned an empty transcript");
+  return { text, language: null, model };
+}
+
+// ── Images ──────────────────────────────────────────────────────────────────
+
+interface ImageResponse {
+  data?: Array<{ b64_json?: string; media_type?: string }>;
+}
+
+export interface GeneratedImage {
+  bytes: Uint8Array;
+  mimeType: string;
+  model: string;
+}
+
+export function imageModels(): string[] {
+  const primary = envOr("IMAGE_MODEL", "black-forest-labs/flux-3-1-image");
+  const fallbacks = envOr(
+    "IMAGE_FALLBACK_MODELS",
+    "bytedance-seed/seedream-5-0-flash",
+  ).split(",").map((model) => model.trim()).filter(Boolean);
+  return [...new Set([primary, ...fallbacks])];
+}
+
+/**
+ * Generates one square image. When `styleAnchorUrl` is set it is sent as a
+ * reference image so every note's picture shares one look.
+ */
+export async function generateImage(
+  model: string,
+  prompt: string,
+  styleAnchorUrl: string | null,
+): Promise<GeneratedImage> {
+  const response = await post<ImageResponse>("/images", {
+    model,
+    prompt,
+    resolution: "1K",
+    aspect_ratio: "1:1",
+    n: 1,
+    ...(styleAnchorUrl
+      ? {
+        input_references: [{
+          type: "image_url",
+          image_url: { url: styleAnchorUrl },
+        }],
+      }
+      : {}),
+  }, 90_000);
+
+  const image = response.data?.[0];
+  if (!image?.b64_json) throw new Error(`${model} returned no image data`);
+
+  const binary = atob(image.b64_json);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index++) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return { bytes, mimeType: image.media_type || "image/jpeg", model };
 }
