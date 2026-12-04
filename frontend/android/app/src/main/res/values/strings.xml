@@ -4,4 +4,6 @@
     <string name="title_activity_main">Synapse Notes</string>
     <string name="package_name">com.synapse.notes</string>
     <string name="custom_url_scheme">com.synapse.notes</string>
+    <string name="shortcut_record_short">Record</string>
+    <string name="shortcut_record_long">Record a note</string>
 </resources>
