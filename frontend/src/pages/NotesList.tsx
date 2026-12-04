@@ -2,6 +2,10 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useWorkspace } from '../contexts/WorkspaceContext'
 import { supabase } from '../lib/supabase'
+import { listPendingUploads, subscribeQueue } from '../lib/uploadQueue'
+import type { PendingUpload } from '../lib/uploadQueue'
+import { flushUploadQueue } from '../lib/syncUploads'
+import AskNotes from '../components/AskNotes'
 import { Card } from '../components/ui/Card'
 import { Input } from '../components/ui/Input'
 import { Spinner } from '../components/ui/Spinner'
@@ -28,6 +32,9 @@ export default function NotesList() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
+  const [askOpen, setAskOpen] = useState(false)
+  const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>(() => listPendingUploads())
+  const [retryingId, setRetryingId] = useState<string | null>(null)
 
   const fetchNotes = useCallback(async () => {
     if (!workspace) return
@@ -75,6 +82,18 @@ export default function NotesList() {
     }
   }, [workspace, fetchNotes])
 
+  useEffect(() => subscribeQueue(setPendingUploads), [])
+
+  const handleRetryQueue = async () => {
+    if (retryingId) return
+    setRetryingId('all')
+    try {
+      await flushUploadQueue()
+    } finally {
+      setRetryingId(null)
+    }
+  }
+
   // Filter notes by search
   const filteredNotes = useMemo(() => {
     if (!searchQuery) return notes
@@ -94,14 +113,53 @@ export default function NotesList() {
         <h1 className="screen-title">Notes</h1>
       </div>
 
-      <div className="screen-stack mb-4">
+      <div className="screen-stack mb-4 space-y-2">
         <Input
           type="text"
           placeholder="Search notes..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
+        <button
+          type="button"
+          onClick={() => setAskOpen(true)}
+          className="flex w-full items-center gap-3 rounded-xl border border-accent/25 bg-accent/10 px-4 py-3 text-left transition-colors hover:bg-accent/15 active:bg-accent/20 min-h-[48px]"
+        >
+          <svg className="h-5 w-5 shrink-0 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span className="flex-1">
+            <span className="block text-sm font-semibold text-md3-on-surface">Ask Synapse</span>
+            <span className="block text-xs text-muted">Get answers from your notes</span>
+          </span>
+          <svg className="h-4 w-4 shrink-0 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
       </div>
+
+      {pendingUploads.length > 0 && (
+        <div className="screen-stack mb-4">
+          <Card className="!p-3">
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-md3-on-surface">
+                  {pendingUploads.length === 1 ? '1 recording waiting to upload' : `${pendingUploads.length} recordings waiting to upload`}
+                </p>
+                <p className="text-xs text-muted">Saved on this device — uploads when you reconnect.</p>
+              </div>
+              <button
+                type="button"
+                onClick={handleRetryQueue}
+                disabled={retryingId !== null}
+                className="shrink-0 rounded-full bg-accent/20 px-4 py-2 text-xs font-semibold text-accent transition-opacity disabled:opacity-50 min-h-[44px]"
+              >
+                {retryingId ? 'Retrying…' : 'Retry now'}
+              </button>
+            </div>
+          </Card>
+        </div>
+      )}
 
       {loading && (
         <div className="flex justify-center py-12">
@@ -111,8 +169,8 @@ export default function NotesList() {
 
       {error && (
         <div className="screen-stack mb-4">
-          <Card className="bg-red-900/20 border-red-500/50 !p-3">
-            <p className="text-red-400 text-sm">{error}</p>
+          <Card className="border-md3-error/40 bg-md3-error-container/50 !p-3">
+            <p className="text-md3-error text-sm">{error}</p>
           </Card>
         </div>
       )}
@@ -120,7 +178,7 @@ export default function NotesList() {
       {!loading && filteredNotes.length === 0 && (
         <div className="screen-stack">
           <Card className="text-center py-10 !p-4">
-            <h3 className="text-white font-medium mb-2">
+            <h3 className="text-md3-on-surface font-medium mb-2">
               {searchQuery ? 'No matching notes' : 'No notes yet'}
             </h3>
             <p className="text-muted text-sm">
@@ -146,7 +204,7 @@ export default function NotesList() {
                   {note.image_url && <img src={note.image_url} alt="" loading="lazy" />}
                 </div>
                 <div className="note-row-body">
-                  <h3 className="truncate text-sm font-semibold text-white">{note.title}</h3>
+                  <h3 className="truncate text-sm font-semibold text-md3-on-surface">{note.title}</h3>
                   <div className="note-row-meta">
                     <span className={`status-pill ${statusClass(note.embedding_status)}`}>
                       {statusLabel(note.embedding_status)}
@@ -167,6 +225,8 @@ export default function NotesList() {
           ))}
         </div>
       )}
+
+      <AskNotes open={askOpen} onClose={() => setAskOpen(false)} />
     </div>
   )
 }

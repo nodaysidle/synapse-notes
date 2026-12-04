@@ -4,10 +4,10 @@
 Reusable UI components: domain-specific audio controls and a generic design-system layer under `ui/`.
 
 ## Design
-- **AudioRecorder** — Delegates all recording state to `useAudioRecorder` hook; renders start/stop/pause controls.
-- **AudioPlayer** — Standalone playback widget with variable speed (0.5×–2×), progress bar, and elapsed/total time.
+- **AskNotes** — Bottom-sheet modal (portal) for RAG Q&A: invokes `askNotes()`, renders the answer with expandable cited sources that navigate to note detail. Registers with `lib/modalStack` for Android Back dismissal.
+- **AudioPlayer** — Standalone dark-neon (`#0A0A0F` / `#C8FF00` frosted glass) playback widget with speed toggles (1x, 1.25x, 1.5x, 2x), scrub bar, and elapsed/total time. Used by `NoteDetail`.
 - **Layout** — Shell wrapper using React Router `<Outlet>`. Renders a bottom `<nav>` with NavLink tabs (Home, Notes, Gallery, Graph). Hides nav on workspace-setup pages and during loading.
-- **ui/** — Design-system atoms (Button, Card, Input, Spinner) with `glass-input` / `aurora-bg` Tailwind utility classes; barrel-exported via `index.ts`.
+- **ui/** — Design-system atoms (Button, Card, Input, Spinner, FAB, NavigationBar, Dialog, Snackbar, TopAppBar, ListItem) with `glass-input` / MD3 Tailwind utility classes; barrel-exported via `index.ts`. `Dialog` registers with `lib/modalStack` for Android Back dismissal.
 
 ## Flow
 1. `App.tsx` mounts `<Layout>` as the parent route, which renders child page via `<Outlet>`.

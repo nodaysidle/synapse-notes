@@ -4,7 +4,11 @@ import { useWorkspace } from '../contexts/WorkspaceContext'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import { processNote } from '../lib/edgeFunctions'
+import { cacheAudioBlob, deleteAudioBlob } from '../lib/audioCache'
+import { enqueueUpload, newQueueId } from '../lib/uploadQueue'
+import { hapticMicStart, hapticMicStop } from '../lib/haptics'
 import { Button } from '../components/ui'
+import { useSnackbar } from '../components/ui'
 import { formatDurationPadded } from '../utils/formatting'
 
 export default function Record() {
@@ -29,6 +33,8 @@ export default function Record() {
   const audioContextRef = useRef<AudioContext | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const isRecordingRef = useRef(false)
+  const cachedQueueIdRef = useRef<string | null>(null)
+  const { show: showSnackbar } = useSnackbar()
 
   // Start recording
   const startRecording = async () => {
@@ -80,10 +86,18 @@ export default function Record() {
         const blobType = mediaRecorder.mimeType || mimeType || 'audio/webm'
         const blob = new Blob(chunksRef.current, { type: blobType })
         setAudioBlob(blob)
+        // Persist the take to IndexedDB immediately so a failed upload or an
+        // app restart never loses the recording.
+        const queueId = newQueueId()
+        cachedQueueIdRef.current = queueId
+        cacheAudioBlob(queueId, blob).catch((err) => {
+          console.error('Failed to cache recording locally:', err)
+        })
         stream.getTracks().forEach(track => track.stop())
       }
 
       mediaRecorder.start()
+      hapticMicStart()
       setIsRecording(true)
       isRecordingRef.current = true
 
@@ -113,6 +127,7 @@ export default function Record() {
   const stopRecording = () => {
     if (mediaRecorderRef.current && isRecording) {
       mediaRecorderRef.current.stop()
+      hapticMicStop()
       setIsRecording(false)
       isRecordingRef.current = false
 
@@ -201,6 +216,12 @@ export default function Record() {
         .from('audio')
         .getPublicUrl(filename)
 
+      // Upload succeeded: drop any local cache of this take.
+      if (cachedQueueIdRef.current) {
+        deleteAudioBlob(cachedQueueIdRef.current).catch(() => {})
+        cachedQueueIdRef.current = null
+      }
+
       // Create note
       const { data: note, error: noteError } = await supabase
         .from('notes')
@@ -231,10 +252,36 @@ export default function Record() {
         })
     } catch (err) {
       console.error('Failed to save:', err)
-      setSaveError('Your recording is still here, but the note could not be saved. Check your connection and try again.')
+      queueForOfflineRetry()
     } finally {
       setSaving(false)
     }
+  }
+
+  // Network failure path: keep the cached blob and queue the take for the
+  // background sync worker, which uploads + processes it once reconnected.
+  const queueForOfflineRetry = () => {
+    if (!audioBlob || !workspace || !user) {
+      setSaveError('Your recording is still here, but the note could not be saved. Check your connection and try again.')
+      return
+    }
+    const queueId = cachedQueueIdRef.current ?? newQueueId()
+    cachedQueueIdRef.current = queueId
+    cacheAudioBlob(queueId, audioBlob)
+      .catch((cacheErr) => console.error('Failed to cache recording locally:', cacheErr))
+      .finally(() => {
+        enqueueUpload({
+          id: queueId,
+          workspaceId: workspace.id,
+          userId: user.id,
+          mimeType: audioBlob.type || 'audio/webm',
+          duration,
+          createdAt: Date.now(),
+        })
+        setSaveError('')
+        showSnackbar('Saved on this device — will upload when you are back online.')
+        navigate('/notes')
+      })
   }
 
   // Start recording on mount

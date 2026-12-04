@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useWorkspace } from '../contexts/WorkspaceContext'
 import { supabase } from '../lib/supabase'
-import { Card } from '../components/ui'
+import { hapticMicStart } from '../lib/haptics'
+import { Card, FAB } from '../components/ui'
 import type { Note } from '../lib/database.types'
 import { formatDateShort } from '../utils/formatting'
 
@@ -77,6 +78,7 @@ export default function Home() {
   }, [workspace])
 
   const handleMicClick = () => {
+    hapticMicStart()
     navigate('/record')
   }
 
@@ -90,7 +92,7 @@ export default function Home() {
           <button
             type="button"
             onClick={() => navigate('/notes')}
-            className="home-view-all text-sm text-muted transition-colors hover:text-white"
+            className="home-view-all text-sm text-md3-on-surface-variant transition-colors hover:text-md3-on-surface"
           >
             View all
           </button>
@@ -99,9 +101,9 @@ export default function Home() {
 
       <div className={`home-stage${hasNotes ? ' home-stage--with-notes' : ''}`}>
         <div className="home-mic-slot">
-          <button type="button" onClick={handleMicClick} className="btn-mic" aria-label="Start recording">
-            <MicIcon className="h-8 w-8 text-white" />
-          </button>
+          <FAB size="lg" onClick={handleMicClick} aria-label="Start recording">
+            <MicIcon className="h-8 w-8" />
+          </FAB>
         </div>
 
         {hasNotes && (
@@ -118,7 +120,7 @@ export default function Home() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="mb-1 flex items-center gap-2">
-                    <h3 className="min-w-0 truncate text-sm font-semibold text-white">{note.title}</h3>
+                    <h3 className="min-w-0 truncate text-sm font-semibold text-md3-on-surface">{note.title}</h3>
                     <span className={`status-pill ${statusClass(note.embedding_status)} shrink-0`}>
                       {statusLabel(note.embedding_status)}
                     </span>

@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { Card, Button, Input } from '../components/ui'
+import { Card, Button, Input, Dialog, useSnackbar } from '../components/ui'
+import AudioPlayer from '../components/AudioPlayer'
 import { Spinner } from '../components/ui/Spinner'
 import { retryProcessNote, semanticSearch } from '../lib/edgeFunctions'
 import type { SimilarNote } from '../lib/edgeFunctions'
@@ -31,7 +32,6 @@ export default function NoteDetail() {
   const [note, setNote] = useState<Note | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [actionError, setActionError] = useState<string | null>(null)
   const [isEditing, setIsEditing] = useState(false)
   const [editTitle, setEditTitle] = useState('')
   const [editContent, setEditContent] = useState('')
@@ -44,9 +44,9 @@ export default function NoteDetail() {
   const [retrying, setRetrying] = useState(false)
   const [retryError, setRetryError] = useState<string | null>(null)
   const [downloadState, setDownloadState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
-  const [downloadMessage, setDownloadMessage] = useState('')
   const [imageLoadFailed, setImageLoadFailed] = useState(false)
   const [, setClock] = useState(() => Date.now())
+  const { show: showSnackbar } = useSnackbar()
 
   const fetchNote = useCallback(async (showLoading = true) => {
     if (!id) return
@@ -80,10 +80,8 @@ export default function NoteDetail() {
     setShowDeleteConfirm(false)
     setIsEditing(false)
     setError(null)
-    setActionError(null)
     setRetryError(null)
     setDownloadState('idle')
-    setDownloadMessage('')
     setImageLoadFailed(false)
   }, [id])
 
@@ -112,13 +110,11 @@ export default function NoteDetail() {
   useEffect(() => {
     setImageLoadFailed(false)
     setDownloadState('idle')
-    setDownloadMessage('')
   }, [note?.image_url])
 
   const handleSave = async () => {
     if (!id || !note) return
     setSaving(true)
-    setActionError(null)
     try {
       const { error: updateError } = await supabase
         .from('notes')
@@ -129,7 +125,7 @@ export default function NoteDetail() {
       setIsEditing(false)
     } catch (err) {
       console.error('Failed to save:', err)
-      setActionError('Could not save your changes. Please try again.')
+      showSnackbar('Could not save your changes. Please try again.')
     } finally {
       setSaving(false)
     }
@@ -138,13 +134,12 @@ export default function NoteDetail() {
   const handleDelete = async () => {
     if (!id || deleting) return
     setDeleting(true)
-    setActionError(null)
     try {
       await supabase.from('notes').delete().eq('id', id)
       navigate('/notes')
     } catch (err) {
       console.error('Failed to delete:', err)
-      setActionError('Could not delete this note. Please try again.')
+      showSnackbar('Could not delete this note. Please try again.')
     } finally {
       setDeleting(false)
       setShowDeleteConfirm(false)
@@ -178,7 +173,6 @@ export default function NoteDetail() {
     if (!id || !note?.audio_url || retrying) return
     setRetrying(true)
     setRetryError(null)
-    setActionError(null)
     try {
       await retryProcessNote(id, note.audio_url)
       await fetchNote(false)
@@ -193,15 +187,14 @@ export default function NoteDetail() {
   const handleSaveImage = async () => {
     if (!note?.image_url || downloadState === 'saving') return
     setDownloadState('saving')
-    setDownloadMessage('')
     try {
       const message = await saveImageToDevice(note.image_url, note.title)
       setDownloadState('saved')
-      setDownloadMessage(message)
+      showSnackbar(message)
     } catch (err) {
       console.error('Failed to save image:', err)
       setDownloadState('error')
-      setDownloadMessage('Could not save the image. Check your connection and try again.')
+      showSnackbar('Could not save the image. Check your connection and try again.')
     }
   }
 
@@ -217,7 +210,7 @@ export default function NoteDetail() {
     return (
       <div className="screen-shell screen-void void-readable">
         <Card className="max-w-md mx-auto text-center py-12">
-          <p className="text-rose-400 mb-4">{error || 'Note not found'}</p>
+          <p className="text-md3-error mb-4">{error || 'Note not found'}</p>
           <Button onClick={() => navigate('/notes')}>Back to Notes</Button>
         </Card>
       </div>
@@ -238,7 +231,7 @@ export default function NoteDetail() {
         {/* Back button - 48px touch target */}
         <button
           onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-muted hover:text-white mb-4 transition-colors min-h-[48px] px-2 -ml-2 rounded-xl active:bg-white/5"
+          className="flex items-center gap-2 text-md3-on-surface-variant hover:text-md3-on-surface mb-4 transition-colors min-h-[48px] px-2 -ml-2 rounded-xl active:bg-md3-on-surface/5"
           aria-label="Go back"
         >
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -259,7 +252,7 @@ export default function NoteDetail() {
                 placeholder="Note title"
               />
             ) : (
-              <h1 className="text-xl font-bold leading-tight text-white break-words">{note.title}</h1>
+              <h1 className="text-xl font-bold leading-tight text-md3-on-surface break-words">{note.title}</h1>
             )}
             {!isEditing && (
               <div className="note-row-meta">
@@ -293,8 +286,8 @@ export default function NoteDetail() {
               role="alert"
               className={`mb-6 rounded-2xl border px-4 py-4 backdrop-blur-xl ${
                 note.embedding_status === 'failed'
-                  ? 'border-rose-400/40 bg-rose-500/10 text-rose-100'
-                  : 'border-amber-300/35 bg-amber-400/10 text-amber-100'
+                  ? 'border-md3-error/40 bg-md3-error-container text-md3-on-error-container'
+                  : 'border-md3-outline-variant bg-md3-surface-container-high text-md3-on-surface'
               }`}
             >
               <div className="flex items-start gap-3">
@@ -314,7 +307,7 @@ export default function NoteDetail() {
                   {!note.audio_url && (
                     <p className="mt-2 text-xs opacity-80">This note has no stored audio to retry.</p>
                   )}
-                  {retryError && <p className="mt-2 text-sm text-rose-200">{retryError}</p>}
+                  {retryError && <p className="mt-2 text-sm text-md3-error">{retryError}</p>}
                   <Button
                     size="sm"
                     onClick={handleRetryProcessing}
@@ -329,12 +322,6 @@ export default function NoteDetail() {
             </div>
           )}
 
-          {actionError && (
-            <div role="alert" className="mb-6 rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-              {actionError}
-            </div>
-          )}
-
           {/* Content/Transcript */}
           {isEditing ? (
             <textarea
@@ -345,14 +332,14 @@ export default function NoteDetail() {
             />
           ) : note.embedding_status === 'processing' && !note.transcript ? (
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-cyan-400 text-sm">
+              <div className="flex items-center gap-2 text-md3-primary text-sm">
                 <Spinner size="sm" label="Transcribing audio..." />
                 Transcribing audio...
               </div>
               <div className="space-y-2">
-                <div className="h-4 bg-white/5 rounded animate-pulse" />
-                <div className="h-4 bg-white/5 rounded animate-pulse w-3/4" />
-                <div className="h-4 bg-white/5 rounded animate-pulse w-5/6" />
+                <div className="h-4 bg-md3-on-surface/5 rounded animate-pulse" />
+                <div className="h-4 bg-md3-on-surface/5 rounded animate-pulse w-3/4" />
+                <div className="h-4 bg-md3-on-surface/5 rounded animate-pulse w-5/6" />
               </div>
             </div>
           ) : (
@@ -362,7 +349,7 @@ export default function NoteDetail() {
           )}
 
           {/* Actions */}
-          <div className="flex flex-wrap gap-3 mt-6 pt-6 border-t border-white/10">
+          <div className="flex flex-wrap gap-3 mt-6 pt-6 border-t border-md3-outline-variant">
             {isEditing ? (
               <>
                 <Button onClick={handleSave} loading={saving}>Save</Button>
@@ -371,30 +358,13 @@ export default function NoteDetail() {
             ) : (
               <>
                 <Button variant="secondary" onClick={() => setIsEditing(true)}>Edit</Button>
-                {showDeleteConfirm ? (
-                  <div className="flex items-center gap-2 flex-1">
-                    <span className="text-sm text-slate-300 mr-2">Delete this note?</span>
-                    <Button
-                      onClick={handleDelete}
-                      loading={deleting}
-                      size="sm"
-                      className="bg-rose-500/80 hover:bg-rose-500 text-white border-0"
-                    >
-                      Yes, delete
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => setShowDeleteConfirm(false)}>
-                      Cancel
-                    </Button>
-                  </div>
-                ) : (
-                  <Button
-                    variant="ghost"
-                    onClick={() => setShowDeleteConfirm(true)}
-                    className="text-rose-400 hover:text-rose-300"
-                  >
-                    Delete
-                  </Button>
-                )}
+                <Button
+                  variant="ghost"
+                  onClick={() => setShowDeleteConfirm(true)}
+                  className="text-md3-error"
+                >
+                  Delete
+                </Button>
               </>
             )}
           </div>
@@ -404,12 +374,10 @@ export default function NoteDetail() {
         {note.audio_url && (
           <Card className="mb-6">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white">Audio Recording</h2>
+              <h2 className="text-sm font-semibold text-md3-on-surface">Audio Recording</h2>
               {note.duration && <span className="text-xs text-muted">{formatDuration(note.duration)}</span>}
             </div>
-            <audio controls className="w-full" src={note.audio_url}>
-              Your browser does not support audio playback.
-            </audio>
+            <AudioPlayer audioUrl={note.audio_url} duration={note.duration ?? undefined} />
           </Card>
         )}
 
@@ -417,7 +385,7 @@ export default function NoteDetail() {
         {note.image_url ? (
           <Card className="mb-6">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold text-white">AI Visualization</h2>
+              <h2 className="text-sm font-semibold text-md3-on-surface">AI Visualization</h2>
               <Button
                 variant="secondary"
                 size="sm"
@@ -433,14 +401,6 @@ export default function NoteDetail() {
                 {downloadState === 'saving' ? 'Saving' : 'Save to phone'}
               </Button>
             </div>
-            {downloadMessage && (
-              <p
-                role="status"
-                className={`mb-3 text-sm ${downloadState === 'error' ? 'text-rose-300' : 'text-accent'}`}
-              >
-                {downloadMessage}
-              </p>
-            )}
             <div className="visual-frame aspect-square flex items-center justify-center">
               <img
                 src={note.image_url}
@@ -450,7 +410,7 @@ export default function NoteDetail() {
               />
               {imageLoadFailed && (
                 <div className="px-6 text-center">
-                  <p className="text-sm text-rose-300">The visualization could not be loaded.</p>
+                  <p className="text-sm text-md3-error">The visualization could not be loaded.</p>
                 </div>
               )}
             </div>
@@ -458,7 +418,7 @@ export default function NoteDetail() {
         ) : note.image_url === '' ? (
           <Card className="mb-6">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white">AI Visualization</h2>
+              <h2 className="text-sm font-semibold text-md3-on-surface">AI Visualization</h2>
               <span className="status-pill status-failed">Failed</span>
             </div>
             <div className="visual-frame aspect-square flex items-center justify-center px-6 text-center">
@@ -470,7 +430,7 @@ export default function NoteDetail() {
         ) : shouldShowVisualizationState && (
           <Card className="mb-6">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white">AI Visualization</h2>
+              <h2 className="text-sm font-semibold text-md3-on-surface">AI Visualization</h2>
               <span className="status-pill status-waiting">
                 {visualizationIsActivelyGenerating ? 'Generating' : 'Pending'}
               </span>
@@ -493,8 +453,8 @@ export default function NoteDetail() {
         {/* Find Similar Notes */}
         {note.embedding_status === 'completed' && (
           <Card className="mt-6">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-medium text-muted">Similar Notes</h2>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-medium text-md3-on-surface-variant">Similar Notes</h2>
               {!showSimilar && (
                 <Button
                   variant="secondary"
@@ -528,7 +488,7 @@ export default function NoteDetail() {
                     key={similar.id}
                     type="button"
                     onClick={() => navigate(`/notes/${similar.id}`)}
-                    className="w-full text-left p-3 rounded-lg bg-white/5 hover:bg-white/10 cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-accent/50"
+                    className="w-full text-left p-3 rounded-lg bg-md3-on-surface/5 hover:bg-md3-on-surface/10 cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-accent/50"
                   >
                     <div className="flex items-start gap-3">
                       {similar.image_url && (
@@ -539,7 +499,7 @@ export default function NoteDetail() {
                         />
                       )}
                       <div className="flex-1 min-w-0">
-                        <h4 className="text-white font-medium truncate">{similar.title}</h4>
+                        <h4 className="text-md3-on-surface font-medium truncate">{similar.title}</h4>
                         <p className="text-xs text-muted line-clamp-1 mt-0.5">
                           {similar.transcript}
                         </p>
@@ -554,6 +514,19 @@ export default function NoteDetail() {
             )}
           </Card>
         )}
+
+        <Dialog
+          open={showDeleteConfirm}
+          onClose={() => setShowDeleteConfirm(false)}
+          onConfirm={handleDelete}
+          variant="destructive"
+          title="Delete this note?"
+          confirmLabel="Delete"
+          cancelLabel="Cancel"
+        >
+          This permanently removes the note, its transcript, audio, and visualization. This cannot
+          be undone.
+        </Dialog>
       </div>
     </div>
   )

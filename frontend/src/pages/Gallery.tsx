@@ -7,6 +7,7 @@ import { Spinner } from '../components/ui/Spinner'
 import type { Note } from '../lib/database.types'
 import { formatDateShort } from '../utils/formatting'
 import { saveImageToDevice } from '../utils/saveImageToDevice'
+import { useSnackbar } from '../components/ui'
 
 export default function Gallery() {
   const navigate = useNavigate()
@@ -15,8 +16,7 @@ export default function Gallery() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [savingImageId, setSavingImageId] = useState<string | null>(null)
-  const [saveMessage, setSaveMessage] = useState<string | null>(null)
-  const [saveFailed, setSaveFailed] = useState(false)
+  const { show: showSnackbar } = useSnackbar()
 
   const fetchGalleryNotes = useCallback(async () => {
     if (!workspace) return
@@ -70,15 +70,12 @@ export default function Gallery() {
   const handleSaveImage = async (note: Note) => {
     if (!note.image_url || savingImageId) return
     setSavingImageId(note.id)
-    setSaveMessage(null)
-    setSaveFailed(false)
     try {
       const message = await saveImageToDevice(note.image_url, note.title)
-      setSaveMessage(message)
+      showSnackbar(message)
     } catch (err) {
       console.error('Failed to save gallery image:', err)
-      setSaveFailed(true)
-      setSaveMessage('Could not save image. Please try again.')
+      showSnackbar('Could not save image. Please try again.')
     } finally {
       setSavingImageId(null)
     }
@@ -100,29 +97,16 @@ export default function Gallery() {
 
       {error && (
         <div className="screen-stack mb-4">
-          <Card className="bg-red-900/20 border-red-500/50 !p-3">
-            <p className="text-red-400 text-sm">{error}</p>
+          <Card className="border-md3-error/40 bg-md3-error-container/50 !p-3">
+            <p className="text-md3-error text-sm">{error}</p>
           </Card>
-        </div>
-      )}
-
-      {saveMessage && (
-        <div
-          role={saveFailed ? 'alert' : 'status'}
-          className={`screen-stack mb-3 rounded-xl border px-3 py-2.5 text-sm ${
-            saveFailed
-              ? 'border-rose-400/30 bg-rose-500/10 text-rose-200'
-              : 'border-accent/20 bg-accent/10 text-accent'
-          }`}
-        >
-          {saveMessage}
         </div>
       )}
 
       {!loading && notes.length === 0 && (
         <div className="screen-stack">
           <Card className="text-center py-10 !p-4">
-            <h3 className="text-white font-medium mb-2">No images yet</h3>
+            <h3 className="text-md3-on-surface font-medium mb-2">No images yet</h3>
             <p className="text-muted text-sm">
               Visualizations appear here after a note finishes processing.
             </p>
@@ -146,8 +130,8 @@ export default function Gallery() {
                 />
                 <div className="absolute inset-x-0 bottom-0 z-10 p-3">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-secondary">Latest</p>
-                  <h2 className="mt-1 text-base font-bold text-white line-clamp-2">{featured.title}</h2>
-                  <p className="text-xs text-slate-300 mt-1">{formatDateShort(featured.created_at)}</p>
+                  <h2 className="mt-1 text-base font-bold text-md3-on-surface line-clamp-2">{featured.title}</h2>
+                  <p className="text-xs text-md3-on-surface-variant mt-1">{formatDateShort(featured.created_at)}</p>
                 </div>
               </button>
               <button
@@ -184,8 +168,8 @@ export default function Gallery() {
                       loading="lazy"
                     />
                     <div className="absolute inset-x-0 bottom-0 z-10 p-2">
-                      <h2 className="text-xs font-semibold text-white line-clamp-2">{note.title}</h2>
-                      <p className="text-[11px] text-slate-300 mt-0.5">{formatDateShort(note.created_at)}</p>
+                      <h2 className="text-xs font-semibold text-md3-on-surface line-clamp-2">{note.title}</h2>
+                      <p className="text-[11px] text-md3-on-surface-variant mt-0.5">{formatDateShort(note.created_at)}</p>
                     </div>
                   </button>
                   <button

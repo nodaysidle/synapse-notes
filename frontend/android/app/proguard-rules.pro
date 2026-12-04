@@ -12,6 +12,20 @@
 #   public *;
 #}
 
+# Keep Capacitor bridge, plugins, and the app's native plugin so R8 never
+# strips or renames them in release builds.
+-keep class com.getcapacitor.** { *; }
+-keep class com.synapse.notes.ImageSaverPlugin { *; }
+-keep class com.synapse.notes.MainActivity { *; }
+-keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
+-keepclassmembers class * {
+    @com.getcapacitor.annotation.CapacitorPlugin *;
+}
+-keepclassmembers class * extends com.getcapacitor.Plugin {
+    @com.getcapacitor.PluginMethod *;
+    @com.getcapacitor.annotation.PermissionCallback *;
+}
+
 # Uncomment this to preserve the line number information for
 # debugging stack traces.
 #-keepattributes SourceFile,LineNumberTable

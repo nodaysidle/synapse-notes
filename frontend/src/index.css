@@ -5,8 +5,127 @@
 @tailwind utilities;
 
 @layer base {
+  /*
+   * MD3 design tokens — dark scheme (void palette) is the default.
+   * The light scheme below is INERT: it only activates when a shell opts in
+   * with the .md3-light class. :root pins color-scheme: dark so UA chrome,
+   * form controls, and scrollbars cannot flip while the light axis is added.
+   */
+  :root {
+    color-scheme: dark;
+
+    /* Reference typefaces */
+    --md-ref-typeface-brand: 'Inter', system-ui, -apple-system, sans-serif;
+    --md-ref-typeface-plain: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+    /* Reference palette (scheme-independent) */
+    --md-ref-palette-primary-40: #A0CC00;
+    --md-ref-palette-primary-40-rgb: 160 204 0;
+    --md-ref-palette-neutral-80: #D0D0D8;
+    --md-ref-palette-neutral-80-rgb: 208 208 216;
+    --md-ref-palette-neutral-100: #FFFFFF;
+    --md-ref-palette-neutral-100-rgb: 255 255 255;
+    --md-ref-palette-neutral-variant: #6B6B80;
+    --md-ref-palette-neutral-variant-rgb: 107 107 128;
+    --md-ref-palette-green: #A8C430;
+    --md-ref-palette-green-rgb: 168 196 48;
+    --md-ref-palette-error-bright: #FF8A8A;
+
+    /* Shape scale */
+    --md-sys-shape-corner-none: 0px;
+    --md-sys-shape-corner-xs: 4px;
+    --md-sys-shape-corner-sm: 8px;
+    --md-sys-shape-corner-md: 12px;
+    --md-sys-shape-corner-lg: 16px;
+    --md-sys-shape-corner-xl: 20px;
+    --md-sys-shape-corner-xxl: 28px;
+    --md-sys-shape-corner-full: 9999px;
+
+    /* Elevation levels 0-5 */
+    --md-sys-elevation-0: none;
+    --md-sys-elevation-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15);
+    --md-sys-elevation-2: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15);
+    --md-sys-elevation-3: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
+    --md-sys-elevation-4: 0 2px 3px rgb(0 0 0 / 0.3), 0 6px 10px 4px rgb(0 0 0 / 0.15);
+    --md-sys-elevation-5: 0 4px 4px rgb(0 0 0 / 0.3), 0 8px 12px 6px rgb(0 0 0 / 0.15);
+
+    /* MD3 color roles — dark scheme, derived from the void palette.
+       on-surface-variant is the AA-compliant muted text token (>= 4.5:1 on
+       surface and surface-container tiers). */
+    --md-sys-color-primary: #C8FF00;
+    --md-sys-color-primary-rgb: 200 255 0;
+    --md-sys-color-on-primary: #0A0A0F;
+    --md-sys-color-on-primary-rgb: 10 10 15;
+    --md-sys-color-primary-container: #2B3500;
+    --md-sys-color-primary-container-rgb: 43 53 0;
+    --md-sys-color-on-primary-container: #D4FF1A;
+    --md-sys-color-on-primary-container-rgb: 212 255 26;
+    --md-sys-color-secondary: #F0F0F5;
+    --md-sys-color-secondary-rgb: 240 240 245;
+    --md-sys-color-on-secondary: #0A0A0F;
+    --md-sys-color-on-secondary-rgb: 10 10 15;
+    --md-sys-color-secondary-container: #3A3B46;
+    --md-sys-color-secondary-container-rgb: 58 59 70;
+    --md-sys-color-on-secondary-container: #E4E4EE;
+    --md-sys-color-on-secondary-container-rgb: 228 228 238;
+    --md-sys-color-surface: #050505;
+    --md-sys-color-surface-rgb: 5 5 5;
+    --md-sys-color-surface-dim: #060609;
+    --md-sys-color-surface-dim-rgb: 6 6 9;
+    --md-sys-color-surface-container-lowest: #08090D;
+    --md-sys-color-surface-container-lowest-rgb: 8 9 13;
+    --md-sys-color-surface-container-low: #0A0A0F;
+    --md-sys-color-surface-container-low-rgb: 10 10 15;
+    --md-sys-color-surface-container: #0E0E15;
+    --md-sys-color-surface-container-rgb: 14 14 21;
+    --md-sys-color-surface-container-high: #16161E;
+    --md-sys-color-surface-container-high-rgb: 22 22 30;
+    --md-sys-color-surface-container-highest: #1C1C26;
+    --md-sys-color-surface-container-highest-rgb: 28 28 38;
+    --md-sys-color-on-surface: #F0F0F5;
+    --md-sys-color-on-surface-rgb: 240 240 245;
+    --md-sys-color-on-surface-variant: #9E9EAF;
+    --md-sys-color-on-surface-variant-rgb: 158 158 175;
+    --md-sys-color-on-surface-variant-high: #B4B4C4;
+    --md-sys-color-on-surface-variant-high-rgb: 180 180 196;
+    --md-sys-color-outline: #8E8EA0;
+    --md-sys-color-outline-rgb: 142 142 160;
+    --md-sys-color-outline-variant: #3C3C48;
+    --md-sys-color-outline-variant-rgb: 60 60 72;
+    --md-sys-color-error: #FF6767;
+    --md-sys-color-error-rgb: 255 103 103;
+    --md-sys-color-on-error: #0A0A0F;
+    --md-sys-color-on-error-rgb: 10 10 15;
+    --md-sys-color-error-container: #3A1414;
+    --md-sys-color-error-container-rgb: 58 20 20;
+    --md-sys-color-on-error-container: #FFDAD6;
+    --md-sys-color-on-error-container-rgb: 255 218 214;
+    --md-sys-color-scrim: #000000;
+    --md-sys-color-scrim-rgb: 0 0 0;
+
+    /* App background pattern (SVG grid derived from the primary role) */
+    --app-grid-pattern: url("data:image/svg+xml,%3Csvg width='180' height='180' viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23C8FF00' stroke-opacity='.07' stroke-width='1'%3E%3Cpath d='M18 34h48l23 25h42'/%3E%3Cpath d='M28 128h38l24-27h62'/%3E%3Cpath d='M122 18v39l27 24v61'/%3E%3Ccircle cx='18' cy='34' r='3' fill='%23C8FF00' fill-opacity='.32' stroke='none'/%3E%3Ccircle cx='131' cy='59' r='3' fill='%23F0F0F5' fill-opacity='.28' stroke='none'/%3E%3Ccircle cx='90' cy='101' r='3' fill='%236B6B80' fill-opacity='.32' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+
+    /* MD3 type scale (composite shorthand: weight size/line-height family) */
+    --md-sys-typescale-display-large: 400 3.5625rem/4rem var(--md-ref-typeface-plain);
+    --md-sys-typescale-display-medium: 400 2.8125rem/3.25rem var(--md-ref-typeface-plain);
+    --md-sys-typescale-display-small: 400 2.25rem/2.75rem var(--md-ref-typeface-plain);
+    --md-sys-typescale-headline-large: 400 2rem/2.5rem var(--md-ref-typeface-plain);
+    --md-sys-typescale-headline-medium: 400 1.75rem/2.25rem var(--md-ref-typeface-plain);
+    --md-sys-typescale-headline-small: 400 1.5rem/2rem var(--md-ref-typeface-plain);
+    --md-sys-typescale-title-large: 400 1.375rem/1.75rem var(--md-ref-typeface-plain);
+    --md-sys-typescale-title-medium: 500 1rem/1.5rem var(--md-ref-typeface-plain);
+    --md-sys-typescale-title-small: 500 0.875rem/1.25rem var(--md-ref-typeface-plain);
+    --md-sys-typescale-body-large: 400 1rem/1.5rem var(--md-ref-typeface-plain);
+    --md-sys-typescale-body-medium: 400 0.875rem/1.25rem var(--md-ref-typeface-plain);
+    --md-sys-typescale-body-small: 400 0.75rem/1rem var(--md-ref-typeface-plain);
+    --md-sys-typescale-label-large: 500 0.875rem/1.25rem var(--md-ref-typeface-plain);
+    --md-sys-typescale-label-medium: 500 0.75rem/1rem var(--md-ref-typeface-plain);
+    --md-sys-typescale-label-small: 500 0.6875rem/1rem var(--md-ref-typeface-plain);
+  }
+
   html {
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: var(--md-ref-typeface-plain);
   }
 
   html,
@@ -21,11 +140,11 @@
 
   body {
     @apply bg-base text-white antialiased;
-    background-color: #0A0A0F;
+    background-color: var(--md-sys-color-surface-container-low);
     background-image:
-      url("data:image/svg+xml,%3Csvg width='180' height='180' viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23C8FF00' stroke-opacity='.07' stroke-width='1'%3E%3Cpath d='M18 34h48l23 25h42'/%3E%3Cpath d='M28 128h38l24-27h62'/%3E%3Cpath d='M122 18v39l27 24v61'/%3E%3Ccircle cx='18' cy='34' r='3' fill='%23C8FF00' fill-opacity='.32' stroke='none'/%3E%3Ccircle cx='131' cy='59' r='3' fill='%23F0F0F5' fill-opacity='.28' stroke='none'/%3E%3Ccircle cx='90' cy='101' r='3' fill='%236B6B80' fill-opacity='.32' stroke='none'/%3E%3C/g%3E%3C/svg%3E"),
-      linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+      var(--app-grid-pattern),
+      linear-gradient(rgb(var(--md-sys-color-on-surface-rgb) / 0.015) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--md-sys-color-on-surface-rgb) / 0.015) 1px, transparent 1px);
     background-size: 180px 180px, 36px 36px, 36px 36px;
     min-height: 100vh;
     overflow-x: hidden;
@@ -34,20 +153,81 @@
   }
 }
 
+/*
+ * MD3 light scheme mapping — inert until a page shell adds .md3-light.
+ * Every dark token is mirrored here so an opt-in cannot half-render.
+ * Kept unlayered: class rules inside @layer base are stripped by Tailwind,
+ * and unlayered declarations win the cascade over layered ones.
+ */
+.md3-light {
+  color-scheme: light;
+
+  --md-sys-color-primary: #5A6B00;
+  --md-sys-color-primary-rgb: 90 107 0;
+  --md-sys-color-on-primary: #FFFFFF;
+  --md-sys-color-on-primary-rgb: 255 255 255;
+  --md-sys-color-primary-container: #E4FF71;
+  --md-sys-color-primary-container-rgb: 228 255 113;
+  --md-sys-color-on-primary-container: #1A1E00;
+  --md-sys-color-on-primary-container-rgb: 26 30 0;
+  --md-sys-color-secondary: #5A5C6B;
+  --md-sys-color-secondary-rgb: 90 92 107;
+  --md-sys-color-on-secondary: #FFFFFF;
+  --md-sys-color-on-secondary-rgb: 255 255 255;
+  --md-sys-color-secondary-container: #E3E4D3;
+  --md-sys-color-secondary-container-rgb: 227 228 211;
+  --md-sys-color-on-secondary-container: #1B1C15;
+  --md-sys-color-on-secondary-container-rgb: 27 28 21;
+  --md-sys-color-surface: #FCFCF4;
+  --md-sys-color-surface-rgb: 252 252 244;
+  --md-sys-color-surface-dim: #DCDCD4;
+  --md-sys-color-surface-dim-rgb: 220 220 212;
+  --md-sys-color-surface-container-lowest: #FFFFFF;
+  --md-sys-color-surface-container-lowest-rgb: 255 255 255;
+  --md-sys-color-surface-container-low: #F6F6EE;
+  --md-sys-color-surface-container-low-rgb: 246 246 238;
+  --md-sys-color-surface-container: #F0F0E8;
+  --md-sys-color-surface-container-rgb: 240 240 232;
+  --md-sys-color-surface-container-high: #EAEAE2;
+  --md-sys-color-surface-container-high-rgb: 234 234 226;
+  --md-sys-color-surface-container-highest: #E4E4DC;
+  --md-sys-color-surface-container-highest-rgb: 228 228 220;
+  --md-sys-color-on-surface: #1B1C17;
+  --md-sys-color-on-surface-rgb: 27 28 23;
+  --md-sys-color-on-surface-variant: #46474F;
+  --md-sys-color-on-surface-variant-rgb: 70 71 79;
+  --md-sys-color-on-surface-variant-high: #3A3B43;
+  --md-sys-color-on-surface-variant-high-rgb: 58 59 67;
+  --md-sys-color-outline: #767780;
+  --md-sys-color-outline-rgb: 118 119 128;
+  --md-sys-color-outline-variant: #C6C6D0;
+  --md-sys-color-outline-variant-rgb: 198 198 208;
+  --md-sys-color-error: #BA1A1A;
+  --md-sys-color-error-rgb: 186 26 26;
+  --md-sys-color-on-error: #FFFFFF;
+  --md-sys-color-on-error-rgb: 255 255 255;
+  --md-sys-color-error-container: #FFDAD6;
+  --md-sys-color-error-container-rgb: 255 218 214;
+  --md-sys-color-on-error-container: #410002;
+  --md-sys-color-on-error-container-rgb: 65 0 2;
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-scrim-rgb: 0 0 0;
+}
+
 @layer components {
   .glass {
     @apply backdrop-blur-glass rounded-2xl;
-    background: rgba(10, 10, 15, 0.76);
-    border: 1px solid rgba(200, 255, 0, 0.12);
+    background: rgb(var(--md-sys-color-surface-container-low-rgb) / 0.76);
+    border: 1px solid rgb(var(--md-sys-color-primary-rgb) / 0.12);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.06),
-      0 14px 40px rgba(0, 0, 0, 0.34);
+      inset 0 1px 0 rgb(var(--md-sys-color-on-surface-rgb) / 0.06),
+      0 14px 40px rgb(var(--md-sys-color-scrim-rgb) / 0.34);
   }
 
   .glass-dark {
     @apply backdrop-blur-glass rounded-xl;
-    background: rgba(5, 7, 10, 0.62);
-    border: 1px solid rgba(200, 255, 0, 0.10);
+    background: rgb(var(--md-sys-color-surface-container-lowest-rgb) / 0.62);
+    border: 1px solid rgb(var(--md-sys-color-primary-rgb) / 0.10);
   }
 
   .glass-elevated {
@@ -55,36 +235,36 @@
   }
 
   .glass-input {
-    @apply border rounded-xl px-4 py-3 text-white placeholder-[#6B6B80]
+    @apply border rounded-xl px-4 py-3 text-white placeholder:text-md3-on-surface-variant
            focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20
            transition-all duration-200;
-    background: rgba(5, 7, 10, 0.7);
-    border-color: rgba(200, 255, 0, 0.12);
+    background: rgb(var(--md-sys-color-surface-container-lowest-rgb) / 0.7);
+    border-color: rgb(var(--md-sys-color-primary-rgb) / 0.12);
   }
 
   .btn-primary {
     @apply font-semibold px-6 py-3 rounded-xl
            transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]
            focus:outline-none focus:ring-2 focus:ring-accent/50;
-    background: #C8FF00;
-    color: #0A0A0F;
-    box-shadow: 0 10px 30px rgba(200, 255, 0, 0.14), inset 0 -2px 0 rgba(0, 0, 0, 0.14);
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    box-shadow: 0 10px 30px rgb(var(--md-sys-color-primary-rgb) / 0.14), inset 0 -2px 0 rgb(var(--md-sys-color-scrim-rgb) / 0.14);
   }
 
   .btn-primary:hover {
-    background: #d4ff1a;
+    background: var(--md-sys-color-on-primary-container);
   }
 
   .btn-secondary {
     @apply glass text-white font-medium px-6 py-3
            transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]
            focus:outline-none focus:ring-2 focus:ring-white/20;
-    color: #F0F0F5;
+    color: var(--md-sys-color-on-surface);
   }
 
   .btn-secondary:hover {
-    background: rgba(200, 255, 0, 0.08);
-    border-color: rgba(200, 255, 0, 0.18);
+    background: rgb(var(--md-sys-color-primary-rgb) / 0.08);
+    border-color: rgb(var(--md-sys-color-primary-rgb) / 0.18);
   }
 
   .btn-icon {
@@ -96,14 +276,14 @@
   .btn-mic {
     @apply flex h-20 w-20 items-center justify-center rounded-full
            transition-transform duration-150 hover:scale-105 active:scale-95;
-    background: #0c0c0c;
-    border: 1px solid rgba(168, 196, 48, 0.28);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    background: var(--md-sys-color-surface-container);
+    border: 1px solid rgb(var(--md-ref-palette-green-rgb) / 0.28);
+    box-shadow: 0 10px 28px rgb(var(--md-sys-color-scrim-rgb) / 0.55);
   }
 
   .btn-mic-recording {
-    @apply w-20 h-20 rounded-full bg-[#ff6767] flex items-center justify-center
-           shadow-[0_0_30px_rgba(255,103,103,0.4)] animate-pulse
+    @apply w-20 h-20 rounded-full bg-md3-error flex items-center justify-center
+           shadow-[0_0_30px_rgb(var(--md-sys-color-error-rgb)/0.4)] animate-pulse
            hover:scale-105 active:scale-95 transition-transform duration-200;
   }
 
@@ -118,13 +298,13 @@
     position: absolute;
     inset: 0 0 auto 0;
     height: 2px;
-    background: linear-gradient(90deg, transparent, rgba(200, 255, 0, 0.55), rgba(240, 240, 245, 0.25), transparent);
+    background: linear-gradient(90deg, transparent, rgb(var(--md-sys-color-primary-rgb) / 0.55), rgb(var(--md-sys-color-on-surface-rgb) / 0.25), transparent);
     opacity: 0.48;
   }
 
   .card:hover {
-    background: rgba(14, 14, 21, 0.86);
-    border-color: rgba(200, 255, 0, 0.16);
+    background: rgb(var(--md-sys-color-surface-container-rgb) / 0.86);
+    border-color: rgb(var(--md-sys-color-primary-rgb) / 0.16);
   }
 
   .text-heading {
@@ -132,56 +312,56 @@
   }
 
   .text-body {
-    @apply text-[#6B6B80] leading-relaxed;
+    @apply text-md3-on-surface-variant leading-relaxed;
   }
 
   .text-muted {
-    @apply text-[#6B6B80];
+    @apply text-md3-on-surface-variant;
   }
 
   /*
    * Non-Home void screens only (add class void-readable on the page shell).
-   * Home keeps the quieter #6B6B80 / soft glass treatment.
+   * Home keeps the quieter muted / soft glass treatment.
    */
   .void-readable .text-muted,
   .void-readable .text-body,
   .void-readable .screen-subtitle {
-    color: #B4B4C4;
+    color: var(--md-sys-color-on-surface-variant-high);
   }
 
   .void-readable .glass,
   .void-readable .glass-elevated,
   .void-readable .card {
-    background: rgba(22, 22, 30, 0.92);
-    border-color: rgba(200, 255, 0, 0.22);
+    background: rgb(var(--md-sys-color-surface-container-high-rgb) / 0.92);
+    border-color: rgb(var(--md-sys-color-primary-rgb) / 0.22);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.08),
-      0 10px 28px rgba(0, 0, 0, 0.45);
+      inset 0 1px 0 rgb(var(--md-sys-color-on-surface-rgb) / 0.08),
+      0 10px 28px rgb(var(--md-sys-color-scrim-rgb) / 0.45);
   }
 
   .void-readable .card:hover {
-    background: rgba(28, 28, 38, 0.95);
-    border-color: rgba(200, 255, 0, 0.28);
+    background: rgb(var(--md-sys-color-surface-container-highest-rgb) / 0.95);
+    border-color: rgb(var(--md-sys-color-primary-rgb) / 0.28);
   }
 
   .void-readable .glass-input {
-    background: rgba(14, 14, 20, 0.88);
-    border-color: rgba(200, 255, 0, 0.2);
-    color: #F0F0F5;
+    background: rgb(var(--md-sys-color-surface-container-rgb) / 0.88);
+    border-color: rgb(var(--md-sys-color-primary-rgb) / 0.2);
+    color: var(--md-sys-color-on-surface);
   }
 
   .void-readable .glass-input::placeholder {
-    color: #8E8EA0;
+    color: var(--md-sys-color-outline);
   }
 
   .status-recording {
-    color: #ff8a8a;
-    background: rgba(255, 103, 103, 0.14);
+    color: var(--md-ref-palette-error-bright);
+    background: rgb(var(--md-sys-color-error-rgb) / 0.14);
   }
 
   .status-recording::before {
-    background: #ff6767;
-    box-shadow: 0 0 0 3px rgba(255, 103, 103, 0.18);
+    background: var(--md-sys-color-error);
+    box-shadow: 0 0 0 3px rgb(var(--md-sys-color-error-rgb) / 0.18);
   }
 
   .screen-shell {
@@ -204,7 +384,7 @@
   }
 
   .screen-subtitle {
-    @apply mt-1 text-sm leading-relaxed text-[#6B6B80];
+    @apply mt-1 text-sm leading-relaxed text-md3-on-surface-variant;
   }
 
   .screen-stack {
@@ -226,13 +406,13 @@
   /* Unused by Home after notes-first redesign; kept for any residual refs */
   .stat-strip {
     @apply grid grid-cols-3 gap-2 rounded-2xl p-2;
-    background: rgba(5, 7, 10, 0.46);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgb(var(--md-sys-color-surface-container-lowest-rgb) / 0.46);
+    border: 1px solid rgb(var(--md-sys-color-on-surface-rgb) / 0.06);
   }
 
   .stat-cell {
     @apply rounded-xl px-3 py-3 text-center;
-    background: rgba(255, 255, 255, 0.03);
+    background: rgb(var(--md-sys-color-on-surface-rgb) / 0.03);
   }
 
   .status-pill {
@@ -249,26 +429,26 @@
   }
 
   .status-ready {
-    color: #a8c430;
-    background: rgba(168, 196, 48, 0.10);
+    color: var(--md-ref-palette-green);
+    background: rgb(var(--md-ref-palette-green-rgb) / 0.10);
   }
 
   .status-waiting {
-    color: #F0F0F5;
-    background: rgba(240, 240, 245, 0.10);
+    color: var(--md-sys-color-on-surface);
+    background: rgb(var(--md-sys-color-on-surface-rgb) / 0.10);
   }
 
   .status-failed {
-    color: #ff6767;
-    background: rgba(255, 103, 103, 0.12);
+    color: var(--md-sys-color-error);
+    background: rgb(var(--md-sys-color-error-rgb) / 0.12);
   }
 
   .note-thumb {
     @apply relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl;
     background:
-      linear-gradient(135deg, rgba(200, 255, 0, 0.10), rgba(107, 107, 128, 0.08)),
-      rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(200, 255, 0, 0.10);
+      linear-gradient(135deg, rgb(var(--md-sys-color-primary-rgb) / 0.10), rgb(var(--md-ref-palette-neutral-variant-rgb) / 0.08)),
+      rgb(var(--md-sys-color-on-surface-rgb) / 0.03);
+    border: 1px solid rgb(var(--md-sys-color-primary-rgb) / 0.10);
   }
 
   .note-thumb::after {
@@ -278,10 +458,10 @@
     width: 10px;
     height: 10px;
     border-radius: 9999px;
-    background: #C8FF00;
+    background: var(--md-sys-color-primary);
     box-shadow:
-      -20px -22px 0 -4px #F0F0F5,
-      -6px -36px 0 -5px #6B6B80;
+      -20px -22px 0 -4px var(--md-sys-color-on-surface),
+      -6px -36px 0 -5px var(--md-sys-color-on-surface-variant);
   }
 
   /* Compact list density — Notes / Gallery only (Home keeps .note-thumb) */
@@ -294,8 +474,8 @@
     width: 7px;
     height: 7px;
     box-shadow:
-      -14px -16px 0 -3px #F0F0F5,
-      -4px -26px 0 -4px #6B6B80;
+      -14px -16px 0 -3px var(--md-sys-color-on-surface),
+      -4px -26px 0 -4px var(--md-sys-color-on-surface-variant);
   }
 
   .note-thumb img {
@@ -307,32 +487,32 @@
   .record-stage {
     @apply w-full max-w-sm rounded-[2rem] px-5 py-7 text-center;
     background:
-      linear-gradient(180deg, rgba(12, 14, 20, 0.9), rgba(8, 9, 13, 0.82)),
-      rgba(10, 10, 15, 0.9);
-    border: 1px solid rgba(200, 255, 0, 0.12);
+      linear-gradient(180deg, rgb(var(--md-sys-color-surface-container-rgb) / 0.9), rgb(var(--md-sys-color-surface-container-lowest-rgb) / 0.82)),
+      rgb(var(--md-sys-color-surface-container-low-rgb) / 0.9);
+    border: 1px solid rgb(var(--md-sys-color-primary-rgb) / 0.12);
     box-shadow:
-      0 28px 80px rgba(0, 0, 0, 0.45),
-      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      0 28px 80px rgb(var(--md-sys-color-scrim-rgb) / 0.45),
+      inset 0 1px 0 rgb(var(--md-sys-color-on-surface-rgb) / 0.06);
   }
 
   .waveform-canvas {
-    border: 1px solid rgba(200, 255, 0, 0.10);
-    background: rgba(5, 7, 10, 0.6);
-    box-shadow: inset 0 0 26px rgba(200, 255, 0, 0.05);
+    border: 1px solid rgb(var(--md-sys-color-primary-rgb) / 0.10);
+    background: rgb(var(--md-sys-color-surface-container-lowest-rgb) / 0.6);
+    box-shadow: inset 0 0 26px rgb(var(--md-sys-color-primary-rgb) / 0.05);
   }
 
   .record-stop {
     @apply flex h-20 w-20 items-center justify-center rounded-full transition-transform duration-200 hover:scale-105 active:scale-95;
-    background: #ff6767;
+    background: var(--md-sys-color-error);
     box-shadow:
-      0 0 0 10px rgba(255, 103, 103, 0.06),
-      0 18px 48px rgba(255, 103, 103, 0.24);
+      0 0 0 10px rgb(var(--md-sys-color-error-rgb) / 0.06),
+      0 18px 48px rgb(var(--md-sys-color-error-rgb) / 0.24);
   }
 
   .visual-frame {
     @apply overflow-hidden rounded-2xl;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(200, 255, 0, 0.10);
+    background: rgb(var(--md-sys-color-on-surface-rgb) / 0.03);
+    border: 1px solid rgb(var(--md-sys-color-primary-rgb) / 0.10);
   }
 
   .visual-frame img {
@@ -341,32 +521,32 @@
 
   .gallery-tile {
     @apply relative overflow-hidden rounded-2xl border text-left transition-transform duration-300 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-accent/60;
-    border-color: rgba(200, 255, 0, 0.10);
-    background: rgba(255, 255, 255, 0.04);
+    border-color: rgb(var(--md-sys-color-primary-rgb) / 0.10);
+    background: rgb(var(--md-sys-color-on-surface-rgb) / 0.04);
   }
 
   .gallery-tile::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, transparent 44%, rgba(5, 7, 10, 0.88));
+    background: linear-gradient(180deg, transparent 44%, rgb(var(--md-sys-color-surface-container-lowest-rgb) / 0.88));
     pointer-events: none;
   }
 
   .empty-orbit {
     @apply mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full;
     background:
-      radial-gradient(circle at 38% 34%, rgba(200, 255, 0, 0.7) 0 5px, transparent 6px),
-      radial-gradient(circle at 62% 62%, rgba(240, 240, 245, 0.6) 0 4px, transparent 5px),
-      rgba(200, 255, 0, 0.05);
-    border: 1px solid rgba(200, 255, 0, 0.10);
+      radial-gradient(circle at 38% 34%, rgb(var(--md-sys-color-primary-rgb) / 0.7) 0 5px, transparent 6px),
+      radial-gradient(circle at 62% 62%, rgb(var(--md-sys-color-on-surface-rgb) / 0.6) 0 4px, transparent 5px),
+      rgb(var(--md-sys-color-primary-rgb) / 0.05);
+    border: 1px solid rgb(var(--md-sys-color-primary-rgb) / 0.10);
   }
 }
 
 @layer utilities {
   /* Non-graph Layout shell + Home: near-pure black void (Graph keeps aurora-bg) */
   .layout-home {
-    background: #050505;
+    background: var(--md-sys-color-surface);
   }
 
   .home-void {
@@ -382,7 +562,7 @@
     min-width: 0;
     overflow-x: hidden;
     overflow-x: clip;
-    background: #050505;
+    background: var(--md-sys-color-surface);
   }
 
   .home-void::before {
@@ -390,7 +570,7 @@
     position: fixed;
     inset: 0;
     z-index: 0;
-    background: #050505;
+    background: var(--md-sys-color-surface);
     pointer-events: none;
   }
 
@@ -419,7 +599,7 @@
     min-width: 0;
     overflow-x: hidden;
     overflow-x: clip;
-    background: #050505;
+    background: var(--md-sys-color-surface);
   }
 
   .screen-void > * {
@@ -485,8 +665,8 @@
     position: fixed;
     inset: 0;
     background:
-      repeating-linear-gradient(115deg, rgba(200, 255, 0, 0.035) 0 1px, transparent 1px 26px),
-      repeating-linear-gradient(25deg, rgba(240, 240, 245, 0.02) 0 1px, transparent 1px 34px);
+      repeating-linear-gradient(115deg, rgb(var(--md-sys-color-primary-rgb) / 0.035) 0 1px, transparent 1px 26px),
+      repeating-linear-gradient(25deg, rgb(var(--md-sys-color-on-surface-rgb) / 0.02) 0 1px, transparent 1px 34px);
     pointer-events: none;
     opacity: 0.55;
   }
@@ -498,8 +678,8 @@
     height: 56px;
     margin-inline: auto;
     border-radius: 9999px;
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    background: #0A0A0F;
+    border: 1px solid rgb(var(--md-sys-color-on-surface-rgb) / 0.10);
+    background: var(--md-sys-color-surface-container-low);
   }
 
   .synapse-emblem::before,
@@ -509,7 +689,7 @@
 
   /* Record shell: match Home void black (Record is outside Layout) */
   .synapse-record-surface {
-    background-color: #050505;
+    background-color: var(--md-sys-color-surface);
     background-image: none;
   }
 
@@ -523,16 +703,16 @@
     width: 100vw;
     max-width: 100vw;
     box-sizing: border-box;
-    background: rgba(5, 5, 5, 0.96);
-    border-top: 1px solid rgba(168, 196, 48, 0.14);
-    box-shadow: 0 -12px 28px rgba(0, 0, 0, 0.45);
+    background: rgb(var(--md-sys-color-surface-rgb) / 0.96);
+    border-top: 1px solid rgb(var(--md-ref-palette-green-rgb) / 0.14);
+    box-shadow: 0 -12px 28px rgb(var(--md-sys-color-scrim-rgb) / 0.45);
     transform: translateZ(0);
     pointer-events: auto;
   }
 
   .layout-home .bottom-nav {
-    background: rgba(5, 5, 5, 0.96);
-    border-top-color: rgba(168, 196, 48, 0.10);
+    background: rgb(var(--md-sys-color-surface-rgb) / 0.96);
+    border-top-color: rgb(var(--md-ref-palette-green-rgb) / 0.10);
   }
 
   .safe-area-pb {

@@ -2,9 +2,11 @@ import { useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { App } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
+import { dismissTopModal } from '../lib/modalStack'
 
 /**
- * Android hardware/gesture Back: pop in-app history; exit only from Home.
+ * Android hardware/gesture Back: dismiss open modals (Ask Notes, confirm
+ * dialogs) first, then pop in-app history; exit only from Home.
  * Tab switches should use replace so they do not stack a back trap.
  */
 export function useAndroidBackButton() {
@@ -19,6 +21,8 @@ export function useAndroidBackButton() {
     }
 
     const listener = App.addListener('backButton', ({ canGoBack }) => {
+      if (dismissTopModal()) return
+
       const path = pathRef.current
       const onHome = path === '/' || path === ''
 

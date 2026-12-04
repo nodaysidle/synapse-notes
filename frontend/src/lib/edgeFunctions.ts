@@ -285,9 +285,38 @@ function audioMimeType(url: string): string {
   return 'audio/webm'
 }
 
+export interface AskNotesSource {
+  id: string
+  title: string
+  similarity: number
+  created_at: string
+}
+
+export interface AskNotesResult {
+  answer: string
+  sources: AskNotesSource[]
+  model?: string
+}
+
+/**
+ * Ask the RAG assistant over the workspace's notes.
+ */
+export async function askNotes(
+  question: string,
+  workspaceId: string,
+  limit = 5
+): Promise<AskNotesResult> {
+  const { data, error } = await supabase.functions.invoke('ask-notes', {
+    body: { question, workspaceId, limit },
+  })
+
+  if (error) throw error
+  return data as AskNotesResult
+}
+
 /**
  * Search for semantically similar notes
- */
+  */
 export async function semanticSearch(
   workspaceId: string,
   options: { noteId?: string; query?: string; limit?: number } = {}

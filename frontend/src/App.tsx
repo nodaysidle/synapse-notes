@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { useEffect } from 'react'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { WorkspaceProvider, useWorkspace } from './contexts/WorkspaceContext'
 import Layout from './components/Layout'
@@ -9,7 +10,9 @@ import Gallery from './pages/Gallery'
 import GraphView from './pages/GraphView'
 import Record from './pages/Record'
 import { Spinner } from './components/ui/Spinner'
+import { SnackbarProvider } from './components/ui'
 import { useAndroidBackButton } from './hooks/useAndroidBackButton'
+import { startUploadQueueSync } from './lib/syncUploads'
 
 // Show spinner while auth + workspace auto-bootstrap
 function RequireReady({ children }: { children: React.ReactNode }) {
@@ -29,6 +32,9 @@ function RequireReady({ children }: { children: React.ReactNode }) {
 
 function AppRoutes() {
     useAndroidBackButton()
+
+    // Background worker: retry queued offline recordings on reconnect.
+    useEffect(() => startUploadQueueSync(), [])
 
     return (
         <Routes>
@@ -55,7 +61,9 @@ function App() {
         <BrowserRouter>
             <AuthProvider>
                 <WorkspaceProvider>
-                    <AppRoutes />
+                    <SnackbarProvider>
+                        <AppRoutes />
+                    </SnackbarProvider>
                 </WorkspaceProvider>
             </AuthProvider>
         </BrowserRouter>

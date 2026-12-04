@@ -5,7 +5,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { supabase } from '../lib/supabase'
 import { useWorkspace } from '../contexts/WorkspaceContext'
 import type { Note } from '../lib/database.types'
-import { analyzeText, getSharedKeywords } from '../utils/textAnalysis'
+import { analyzeText } from '../utils/textAnalysis'
+import { cosineSimilarity, parseEmbedding } from '../utils/similarity'
 
 interface GraphNode extends THREE.Mesh {
   userData: {
@@ -20,8 +21,11 @@ interface GraphEdge extends THREE.Line {
   userData: {
     sourceId: string
     targetId: string
+    similarity: number
   }
 }
+
+const DEFAULT_SIMILARITY_THRESHOLD = 0.7
 
 export default function GraphView() {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -48,8 +52,11 @@ export default function GraphView() {
   const { workspace } = useWorkspace()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [notes, setNotes] = useState<Note[]>([])
   const [noteCount, setNoteCount] = useState(0)
+  const [edgeCount, setEdgeCount] = useState(0)
   const [legendOpen, setLegendOpen] = useState(false)
+  const [similarityThreshold, setSimilarityThreshold] = useState(DEFAULT_SIMILARITY_THRESHOLD)
 
   const handleResize = useCallback(() => {
     if (!cameraRef.current || !rendererRef.current || !containerRef.current) return
@@ -288,7 +295,7 @@ export default function GraphView() {
     tooltipRef.current = tooltip
   }, [animate, handleClick, handleMouseMove, handleTouchEnd, handleResize])
 
-  const buildGraphFromNotes = useCallback((notes: Note[]) => {
+  const buildGraphFromNotes = useCallback((allNotes: Note[], threshold: number) => {
     if (!sceneRef.current) return
 
     // Reset layout iterations for new graph
@@ -309,33 +316,37 @@ export default function GraphView() {
     edgesRef.current = []
     nodeMapRef.current.clear()
 
-    if (notes.length === 0) return
+    if (allNotes.length === 0) {
+      setEdgeCount(0)
+      return
+    }
 
-    // Pre-analyze all notes
-    const noteAnalysis = new Map<string, { keywords: string[]; mood: string; moodScore: number }>()
-    notes.forEach(note => {
+    // Pre-analyze all notes for mood coloring; embeddings drive the edges.
+    const noteAnalysis = new Map<string, { mood: string; moodScore: number }>()
+    const noteEmbeddings = new Map<string, number[]>()
+    allNotes.forEach(note => {
       const text = [note.title, note.transcript, note.content].filter(Boolean).join(' ')
       noteAnalysis.set(note.id, analyzeText(text))
+      const vector = parseEmbedding(note.embedding)
+      if (vector) noteEmbeddings.set(note.id, vector)
     })
 
-    // Build links based on shared keywords ONLY (not mood)
-    const links: { source: string; target: string; value: number; sharedKeywords: string[] }[] = []
-    const MIN_SHARED_KEYWORDS = 2 // Require at least 2 shared keywords to connect
+    // Build links from pairwise cosine similarity of the 768-d embeddings.
+    const links: { source: string; target: string; value: number }[] = []
 
-    for (let i = 0; i < notes.length; i++) {
-      for (let j = i + 1; j < notes.length; j++) {
-        const analysis1 = noteAnalysis.get(notes[i].id)!
-        const analysis2 = noteAnalysis.get(notes[j].id)!
+    for (let i = 0; i < allNotes.length; i++) {
+      const embeddingA = noteEmbeddings.get(allNotes[i].id)
+      if (!embeddingA) continue
+      for (let j = i + 1; j < allNotes.length; j++) {
+        const embeddingB = noteEmbeddings.get(allNotes[j].id)
+        if (!embeddingB) continue
 
-        const sharedKeywords = getSharedKeywords(analysis1.keywords, analysis2.keywords)
-
-        if (sharedKeywords.length >= MIN_SHARED_KEYWORDS) {
-          const connectionStrength = Math.min(1, sharedKeywords.length / 5)
+        const similarity = cosineSimilarity(embeddingA, embeddingB)
+        if (similarity >= threshold) {
           links.push({
-            source: notes[i].id,
-            target: notes[j].id,
-            value: connectionStrength,
-            sharedKeywords,
+            source: allNotes[i].id,
+            target: allNotes[j].id,
+            value: similarity,
           })
         }
       }
@@ -361,7 +372,7 @@ export default function GraphView() {
     }
 
     // Create node meshes
-    notes.forEach(note => {
+    allNotes.forEach(note => {
       const connectionCount = connectionCounts.get(note.id) || 0
       const analysis = noteAnalysis.get(note.id)!
       const baseSize = 2
@@ -401,16 +412,14 @@ export default function GraphView() {
       nodeMapRef.current.set(note.id, node)
     })
 
-    // Create edges
+    // Create edges — opacity scales with embedding similarity strength.
     links.forEach(link => {
       const sourceNode = nodeMapRef.current.get(link.source)
       const targetNode = nodeMapRef.current.get(link.target)
 
       if (sourceNode && targetNode) {
-        const opacity = Math.min(0.8, link.value * 0.6 + 0.2)
-        const edgeColor = link.value > 0.5
-          ? new THREE.Color(0xC8FF00)
-          : new THREE.Color(0xC8FF00)
+        const opacity = Math.min(0.85, 0.2 + link.value * 0.65)
+        const edgeColor = new THREE.Color(0xC8FF00)
 
         const material = new THREE.LineBasicMaterial({
           color: edgeColor,
@@ -427,6 +436,7 @@ export default function GraphView() {
         edge.userData = {
           sourceId: link.source,
           targetId: link.target,
+          similarity: link.value,
         }
 
         sceneRef.current!.add(edge)
@@ -434,7 +444,8 @@ export default function GraphView() {
       }
     })
 
-    setNoteCount(notes.length)
+    setNoteCount(allNotes.length)
+    setEdgeCount(links.length)
   }, [])
 
   const fetchNotes = useCallback(async () => {
@@ -447,7 +458,8 @@ export default function GraphView() {
       setLoading(true)
       setError(null)
 
-      const { data: notes, error: fetchError } = await supabase
+      // select('*') includes the 768-d embedding column used for edge links.
+      const { data: fetched, error: fetchError } = await supabase
         .from('notes')
         .select('*')
         .eq('workspace_id', workspace.id)
@@ -455,7 +467,7 @@ export default function GraphView() {
 
       if (fetchError) throw fetchError
 
-      buildGraphFromNotes(notes || [])
+      setNotes(fetched || [])
     } catch (err) {
       setError('Failed to load notes for graph view. Please try again.')
       console.error('Error fetching notes for graph:', err)
@@ -516,6 +528,11 @@ export default function GraphView() {
   useEffect(() => {
     if (workspace) { fetchNotes() }
   }, [workspace, fetchNotes])
+
+  // Rebuild edges live whenever notes arrive or the threshold slider moves.
+  useEffect(() => {
+    if (sceneRef.current) buildGraphFromNotes(notes, similarityThreshold)
+  }, [notes, similarityThreshold, buildGraphFromNotes])
 
   useEffect(() => {
     if (!workspace) return
@@ -634,7 +651,27 @@ export default function GraphView() {
             </div>
             <div className="flex items-center">
               <div className="w-4 h-0.5 mr-3 shrink-0" style={{ background: '#C8FF00' }}></div>
-              <span>Shared keywords</span>
+              <span>Embedding similarity ≥ {similarityThreshold.toFixed(2)} ({edgeCount} links)</span>
+            </div>
+            <div className="pt-2">
+              <label htmlFor="similarity-threshold" className="mb-1 block text-gray-500">
+                Link threshold
+              </label>
+              <input
+                id="similarity-threshold"
+                type="range"
+                min={0.5}
+                max={0.95}
+                step={0.05}
+                value={similarityThreshold}
+                onChange={(e) => setSimilarityThreshold(parseFloat(e.target.value))}
+                className="w-full accent-[#C8FF00]"
+                aria-label="Embedding similarity threshold"
+              />
+              <div className="mt-1 flex justify-between text-gray-500">
+                <span>0.50 (loose)</span>
+                <span>0.95 (strict)</span>
+              </div>
             </div>
 
             {/* Mood colors */}
