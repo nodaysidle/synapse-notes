@@ -2,82 +2,135 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Fraunces: a soft old-style serif for the things you said (titles) and the
+   app's name. Bundled, so it is there offline. Licence: Fraunces-OFL.txt. */
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: block;
+  src: url('./assets/fonts/fraunces-latin-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Fraunces';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: block;
+  src: url('./assets/fonts/fraunces-latin-italic.woff2') format('woff2');
+}
+
 @layer base {
-  /* Material 3 tokens. The app has one scheme: near-black with acid lime. */
+  /*
+   * Three colours, split 60-30-10.
+   *   60  Dark Green #15372C  the ground every screen sits on
+   *   30  Celadon    #AED1A4  slips (cards), filled buttons, text and lines
+   *   10  Rufous     #AC0E0E  the record button and the tab you are on
+   * Everything else is a tint or shade of those three. Rufous on the ground
+   * is only 1.75:1, so it is always a filled shape carrying pale content and
+   * never text or a thin line. Pairs are checked at WCAG AA.
+   */
   :root {
     color-scheme: dark;
 
-    /* The device's own typeface (Roboto on Android): nothing to download. */
+    /* The device's own typeface (Roboto on Android) for everything the app says. */
     --md-ref-typeface-plain: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
 
-    /* Shape scale */
+    /* Shape: slips have small corners like index cards; only buttons are round. */
     --md-sys-shape-corner-none: 0px;
     --md-sys-shape-corner-xs: 4px;
-    --md-sys-shape-corner-sm: 8px;
-    --md-sys-shape-corner-md: 12px;
-    --md-sys-shape-corner-lg: 16px;
-    --md-sys-shape-corner-xl: 20px;
-    --md-sys-shape-corner-xxl: 28px;
+    --md-sys-shape-corner-sm: 6px;
+    --md-sys-shape-corner-md: 10px;
+    --md-sys-shape-corner-lg: 12px;
+    --md-sys-shape-corner-xl: 16px;
+    --md-sys-shape-corner-xxl: 24px;
     --md-sys-shape-corner-full: 9999px;
 
-    /* Elevation */
-    --md-sys-elevation-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15);
-    --md-sys-elevation-2: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15);
-    --md-sys-elevation-3: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
+    /* Elevation is kept for the few things that float over the list. */
+    --md-sys-elevation-1: 0 1px 2px rgb(0 0 0 / 0.3);
+    --md-sys-elevation-2: 0 2px 8px rgb(0 0 0 / 0.35);
+    --md-sys-elevation-3: 0 10px 24px rgb(0 0 0 / 0.45);
 
-    /* MD3 color roles — dark scheme, derived from the void palette.
-       on-surface-variant is the AA-compliant muted text token (>= 4.5:1 on
-       surface and surface-container tiers). */
-    --md-sys-color-primary: #C8FF00;
-    --md-sys-color-primary-rgb: 200 255 0;
-    --md-sys-color-on-primary: #0A0A0F;
-    --md-sys-color-on-primary-rgb: 10 10 15;
-    --md-sys-color-primary-container: #2B3500;
-    --md-sys-color-primary-container-rgb: 43 53 0;
-    --md-sys-color-on-primary-container: #D4FF1A;
-    --md-sys-color-on-primary-container-rgb: 212 255 26;
-    --md-sys-color-secondary: #F0F0F5;
-    --md-sys-color-secondary-rgb: 240 240 245;
-    --md-sys-color-on-secondary: #0A0A0F;
-    --md-sys-color-on-secondary-rgb: 10 10 15;
-    --md-sys-color-secondary-container: #3A3B46;
-    --md-sys-color-secondary-container-rgb: 58 59 70;
-    --md-sys-color-on-secondary-container: #E4E4EE;
-    --md-sys-color-on-secondary-container-rgb: 228 228 238;
-    --md-sys-color-surface: #050505;
-    --md-sys-color-surface-rgb: 5 5 5;
-    --md-sys-color-surface-dim: #060609;
-    --md-sys-color-surface-dim-rgb: 6 6 9;
-    --md-sys-color-surface-container-lowest: #08090D;
-    --md-sys-color-surface-container-lowest-rgb: 8 9 13;
-    --md-sys-color-surface-container-low: #0A0A0F;
-    --md-sys-color-surface-container-low-rgb: 10 10 15;
-    --md-sys-color-surface-container: #0E0E15;
-    --md-sys-color-surface-container-rgb: 14 14 21;
-    --md-sys-color-surface-container-high: #16161E;
-    --md-sys-color-surface-container-high-rgb: 22 22 30;
-    --md-sys-color-surface-container-highest: #1C1C26;
-    --md-sys-color-surface-container-highest-rgb: 28 28 38;
-    --md-sys-color-on-surface: #F0F0F5;
-    --md-sys-color-on-surface-rgb: 240 240 245;
-    --md-sys-color-on-surface-variant: #9E9EAF;
-    --md-sys-color-on-surface-variant-rgb: 158 158 175;
-    --md-sys-color-on-surface-variant-high: #B4B4C4;
-    --md-sys-color-on-surface-variant-high-rgb: 180 180 196;
-    --md-sys-color-outline: #8E8EA0;
-    --md-sys-color-outline-rgb: 142 142 160;
-    --md-sys-color-outline-variant: #3C3C48;
-    --md-sys-color-outline-variant-rgb: 60 60 72;
-    --md-sys-color-error: #FF6767;
-    --md-sys-color-error-rgb: 255 103 103;
-    --md-sys-color-on-error: #0A0A0F;
-    --md-sys-color-on-error-rgb: 10 10 15;
-    --md-sys-color-error-container: #3A1414;
-    --md-sys-color-error-container-rgb: 58 20 20;
-    --md-sys-color-on-error-container: #FFDAD6;
-    --md-sys-color-on-error-container-rgb: 255 218 214;
-    --md-sys-color-scrim: #000000;
+    --md-sys-color-primary-rgb: 174 209 164;
+    --md-sys-color-on-primary-rgb: 21 55 44;
+    --md-sys-color-primary-container-rgb: 39 92 73;
+    --md-sys-color-on-primary-container-rgb: 214 234 207;
+    --md-sys-color-secondary-rgb: 198 223 189;
+    --md-sys-color-on-secondary-rgb: 21 55 44;
+    --md-sys-color-secondary-container-rgb: 39 92 73;
+    --md-sys-color-on-secondary-container-rgb: 230 241 224;
+    --md-sys-color-surface-rgb: 21 55 44;
+    --md-sys-color-surface-dim-rgb: 16 44 35;
+    --md-sys-color-surface-container-lowest-rgb: 15 42 33;
+    --md-sys-color-surface-container-low-rgb: 24 61 49;
+    --md-sys-color-surface-container-rgb: 27 67 54;
+    --md-sys-color-surface-container-high-rgb: 32 80 63;
+    --md-sys-color-surface-container-highest-rgb: 39 92 73;
+    --md-sys-color-on-surface-rgb: 230 241 224;
+    --md-sys-color-on-surface-variant-rgb: 174 209 164;
+    --md-sys-color-on-surface-variant-high-rgb: 198 223 189;
+    --md-sys-color-outline-rgb: 127 168 134;
+    --md-sys-color-outline-variant-rgb: 47 100 80;
+    --md-sys-color-accent-rgb: 172 14 14;
+    --md-sys-color-on-accent-rgb: 252 239 232;
+    /* A pale tint of rufous: the only red that reads as text on the ground. */
+    --md-sys-color-error-rgb: 255 158 148;
+    --md-sys-color-on-error-rgb: 58 6 6;
+    --md-sys-color-error-container-rgb: 74 21 18;
+    --md-sys-color-on-error-container-rgb: 255 217 211;
     --md-sys-color-scrim-rgb: 0 0 0;
+  }
+
+  /*
+   * A slip is a celadon surface with dark green ink: note cards, thread
+   * tiles, your question in Ask, the message bar. Inside one, the same colour
+   * roles point at ink instead of pale text, so components need no second set
+   * of classes.
+   */
+  .slip,
+  .card {
+    --md-sys-color-primary-rgb: 21 55 44;
+    --md-sys-color-on-primary-rgb: 174 209 164;
+    --md-sys-color-primary-container-rgb: 21 55 44;
+    --md-sys-color-on-primary-container-rgb: 214 234 207;
+    --md-sys-color-surface-container-rgb: 174 209 164;
+    --md-sys-color-surface-container-high-rgb: 160 199 150;
+    --md-sys-color-surface-container-highest-rgb: 146 188 137;
+    --md-sys-color-on-surface-rgb: 15 42 33;
+    --md-sys-color-on-surface-variant-rgb: 38 79 64;
+    --md-sys-color-on-surface-variant-high-rgb: 30 70 56;
+    --md-sys-color-outline-rgb: 68 112 90;
+    --md-sys-color-outline-variant-rgb: 141 181 133;
+    --md-sys-color-error-rgb: 143 11 11;
+    --md-sys-color-on-error-rgb: 252 239 232;
+    color: rgb(var(--md-sys-color-on-surface-rgb));
+  }
+
+  /* The roles as plain colours. Declared again inside a slip so they follow its ink. */
+  :root,
+  .slip,
+  .card {
+    --md-sys-color-primary: rgb(var(--md-sys-color-primary-rgb));
+    --md-sys-color-on-primary: rgb(var(--md-sys-color-on-primary-rgb));
+    --md-sys-color-primary-container: rgb(var(--md-sys-color-primary-container-rgb));
+    --md-sys-color-on-primary-container: rgb(var(--md-sys-color-on-primary-container-rgb));
+    --md-sys-color-surface: rgb(var(--md-sys-color-surface-rgb));
+    --md-sys-color-surface-dim: rgb(var(--md-sys-color-surface-dim-rgb));
+    --md-sys-color-surface-container: rgb(var(--md-sys-color-surface-container-rgb));
+    --md-sys-color-surface-container-high: rgb(var(--md-sys-color-surface-container-high-rgb));
+    --md-sys-color-surface-container-highest: rgb(var(--md-sys-color-surface-container-highest-rgb));
+    --md-sys-color-on-surface: rgb(var(--md-sys-color-on-surface-rgb));
+    --md-sys-color-on-surface-variant: rgb(var(--md-sys-color-on-surface-variant-rgb));
+    --md-sys-color-on-surface-variant-high: rgb(var(--md-sys-color-on-surface-variant-high-rgb));
+    --md-sys-color-outline: rgb(var(--md-sys-color-outline-rgb));
+    --md-sys-color-outline-variant: rgb(var(--md-sys-color-outline-variant-rgb));
+    --md-sys-color-accent: rgb(var(--md-sys-color-accent-rgb));
+    --md-sys-color-on-accent: rgb(var(--md-sys-color-on-accent-rgb));
+    --md-sys-color-error: rgb(var(--md-sys-color-error-rgb));
+    --md-sys-color-on-error: rgb(var(--md-sys-color-on-error-rgb));
+    --md-sys-color-error-container: rgb(var(--md-sys-color-error-container-rgb));
+    --md-sys-color-on-error-container: rgb(var(--md-sys-color-on-error-container-rgb));
   }
 
   html {
@@ -133,11 +186,17 @@
     --bars-height: calc(var(--nav-height) + var(--safe-bottom));
     /* Space a scrolling screen leaves so its last item clears the bars. */
     --bottom-clearance: calc(var(--bars-height) + 1.5rem);
+    --composer-height: 4.75rem;
+    /* The record button's centre sits a little below the middle of the screen. */
+    --dock-lift: calc(42dvh - 2.375rem - var(--bars-height));
   }
 
-  /* Screens that show the record button leave room for it as well. */
-  :root[data-dock='on'] {
-    --bottom-clearance: calc(var(--bars-height) + 7rem);
+  /*
+   * The home screen gives the record button its own space under the search
+   * field. Notes begin below it, so the button never covers one.
+   */
+  :root[data-dock='on'] .masthead {
+    min-height: calc(58dvh + 3.625rem - env(safe-area-inset-top, 0px));
   }
 
   /* The keyboard is open: the bars are hidden and the screen ends at the keys. */
@@ -153,22 +212,75 @@
     min-width: 0;
     min-height: 100dvh;
     margin-inline: auto;
-    padding: calc(env(safe-area-inset-top, 0px) + 0.75rem) 1rem var(--bottom-clearance);
+    padding: calc(env(safe-area-inset-top, 0px) + 1.25rem) 1.125rem var(--bottom-clearance);
+  }
+
+  .top-bar {
+    @apply -mx-2 mb-1 flex items-center justify-between;
+  }
+
+  .screen-header {
+    margin-bottom: 1.25rem;
+  }
+
+  /* A screen's title sits a little down from the status bar, not against it. */
+  .screen > .screen-header:first-child {
+    padding-top: 1.25rem;
+  }
+
+  .screen-loading {
+    @apply flex justify-center py-16;
+  }
+
+  .empty-state {
+    padding-top: 9vh;
+  }
+
+  /* Titles are set in the serif: they name things you said. */
+  .font-display {
+    font-family: var(--font-display);
   }
 
   .screen-title {
-    font-size: 1.75rem;
-    line-height: 2.25rem;
+    font-family: var(--font-display);
+    font-size: 2rem;
+    line-height: 2.375rem;
     font-weight: 600;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.015em;
   }
 
-  .eyebrow {
-    font-size: 0.75rem;
-    line-height: 1rem;
+  /*
+   * The Timeline opens on the app's name, set low and large like a notebook's
+   * cover, with the mark above it. It scrolls away with the notes.
+   */
+  .masthead {
+    padding-top: 3.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .wordmark {
+    font-family: var(--font-display);
+    font-size: clamp(2.375rem, 12.5vw, 3.125rem);
+    line-height: 1;
     font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    letter-spacing: -0.03em;
+    color: var(--md-sys-color-on-surface);
+  }
+
+  /* "Notes" leans: the italic is the voice used for anything of yours. */
+  .wordmark em {
+    font-style: italic;
+    font-weight: 400;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  /* Section and day labels: small italic serif, like a date written in a margin. */
+  .eyebrow {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 400;
     color: var(--md-sys-color-on-surface-variant);
   }
 
@@ -181,9 +293,8 @@
     inset: auto 0 0 0;
     z-index: 200;
     padding-bottom: var(--safe-bottom);
-    background: rgb(var(--md-sys-color-surface-rgb) / 0.94);
-    backdrop-filter: blur(16px);
-    border-top: 1px solid rgb(var(--md-sys-color-outline-variant-rgb) / 0.7);
+    background: var(--md-sys-color-surface-dim);
+    border-top: 1px solid var(--md-sys-color-outline-variant);
   }
 
   .nav-item {
@@ -196,7 +307,7 @@
   }
 
   .nav-item-icon {
-    @apply flex h-8 w-16 items-center justify-center rounded-full transition-colors duration-200;
+    @apply flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200;
   }
 
   .nav-item[aria-current='page'] {
@@ -204,9 +315,10 @@
     font-weight: 600;
   }
 
+  /* Rufous marks where you are; the label carries the same news in weight and tone. */
   .nav-item[aria-current='page'] .nav-item-icon {
-    background: var(--md-sys-color-primary-container);
-    color: var(--md-sys-color-on-primary-container);
+    background: var(--md-sys-color-accent);
+    color: var(--md-sys-color-on-accent);
   }
 
   /* ── Controls ───────────────────────────────────────────────────────────── */
@@ -216,13 +328,33 @@
     color: var(--md-sys-color-on-surface);
   }
 
-  .icon-button:active {
+  .icon-button:active:where(:not(:disabled)) {
     background: rgb(var(--md-sys-color-on-surface-rgb) / 0.1);
   }
 
+  .icon-button:disabled {
+    opacity: 0.5;
+  }
+
   .btn-primary,
-  .btn-secondary {
-    @apply rounded-full font-semibold transition-transform duration-150 active:scale-[0.97];
+  .btn-secondary,
+  .btn-destructive,
+  .btn-ghost {
+    @apply rounded-full font-semibold transition-transform duration-150;
+  }
+
+  .btn-primary:active:where(:not(:disabled)),
+  .btn-secondary:active:where(:not(:disabled)),
+  .btn-destructive:active:where(:not(:disabled)),
+  .btn-ghost:active:where(:not(:disabled)) {
+    transform: scale(0.97);
+  }
+
+  .btn-primary:disabled,
+  .btn-secondary:disabled,
+  .btn-destructive:disabled,
+  .btn-ghost:disabled {
+    opacity: 0.5;
   }
 
   .btn-primary {
@@ -231,15 +363,35 @@
   }
 
   .btn-secondary {
-    background: var(--md-sys-color-surface-container-highest);
+    background: transparent;
     color: var(--md-sys-color-on-surface);
-    border: 1px solid var(--md-sys-color-outline-variant);
+    border: 1px solid var(--md-sys-color-outline);
   }
 
+  .btn-secondary:active:where(:not(:disabled)) {
+    background: rgb(var(--md-sys-color-on-surface-rgb) / 0.08);
+  }
+
+  .btn-destructive {
+    background: var(--md-sys-color-error);
+    color: var(--md-sys-color-on-error);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .btn-ghost:active:where(:not(:disabled)) {
+    background: rgb(var(--md-sys-color-on-surface-rgb) / 0.1);
+  }
+
+  /* A field is cut into the ground: darker than the page, with a line you can see. */
   .field {
-    @apply w-full rounded-2xl px-4 text-base;
+    @apply w-full px-4 text-base;
     min-height: 3.25rem;
-    background: var(--md-sys-color-surface-container-high);
+    border-radius: var(--md-sys-shape-corner-lg);
+    background: var(--md-sys-color-surface-dim);
     border: 1px solid var(--md-sys-color-outline);
     color: var(--md-sys-color-on-surface);
   }
@@ -255,19 +407,25 @@
   }
 
   .chip {
-    @apply inline-flex items-center rounded-full px-2.5 text-xs font-medium;
+    @apply inline-flex items-center px-2 text-xs font-medium;
     min-height: 1.5rem;
-    background: rgb(var(--md-sys-color-on-surface-rgb) / 0.08);
+    border-radius: var(--md-sys-shape-corner-sm);
+    background: rgb(var(--md-sys-color-on-surface-rgb) / 0.1);
     color: var(--md-sys-color-on-surface-variant-high);
   }
 
-  /* A chip you can tap: looks the same size, but the touch area is 48dp tall. */
+  /* A chip you can tap: same filled look as .chip, with a 48dp touch area. */
   .chip-button {
-    @apply relative inline-flex items-center rounded-full px-3.5 text-sm font-medium;
+    @apply relative inline-flex items-center justify-center px-3 text-sm font-medium transition-colors duration-150;
+    min-width: 3rem;
     min-height: 2.25rem;
-    background: rgb(var(--md-sys-color-on-surface-rgb) / 0.08);
+    border-radius: var(--md-sys-shape-corner-sm);
+    background: rgb(var(--md-sys-color-on-surface-rgb) / 0.1);
     color: var(--md-sys-color-on-surface);
-    border: 1px solid var(--md-sys-color-outline-variant);
+  }
+
+  .chip-button:active {
+    background: rgb(var(--md-sys-color-on-surface-rgb) / 0.18);
   }
 
   .chip-button::after {
@@ -278,20 +436,22 @@
 
   /* ── Cards ──────────────────────────────────────────────────────────────── */
 
+  /* A card is a slip: flat celadon, small corners, no border and no shadow. */
   .card {
     @apply block w-full overflow-hidden text-left;
-    border-radius: 1.25rem;
+    border-radius: var(--md-sys-shape-corner-md);
     background: var(--md-sys-color-surface-container);
-    border: 1px solid rgb(var(--md-sys-color-outline-variant-rgb) / 0.75);
   }
 
   button.card,
-  a.card {
+  a.card,
+  article.card:has(> a) {
     transition: background-color 150ms, transform 150ms;
   }
 
   button.card:active,
-  a.card:active {
+  a.card:active,
+  article.card:has(> a:active) {
     background: var(--md-sys-color-surface-container-high);
     transform: scale(0.985);
   }
@@ -333,8 +493,9 @@
   }
 
   .notice {
-    @apply rounded-2xl px-4 py-3 text-sm;
-    background: var(--md-sys-color-surface-container-high);
+    @apply px-4 py-3 text-sm;
+    border-radius: var(--md-sys-shape-corner-md);
+    background: var(--md-sys-color-surface-container);
     border: 1px solid var(--md-sys-color-outline-variant);
     color: var(--md-sys-color-on-surface);
   }
@@ -345,30 +506,50 @@
     color: var(--md-sys-color-on-error-container);
   }
 
+  .notice-error .btn-secondary {
+    color: var(--md-sys-color-on-error-container);
+    border-color: rgb(var(--md-sys-color-error-rgb) / 0.5);
+  }
+
   /* ── Record button and recording panel ──────────────────────────────────── */
 
+  /*
+   * Placed on the page, not on the glass: the button belongs to the top of the
+   * home screen and scrolls away with it when you read down the list.
+   */
   .dock {
-    position: fixed;
+    position: absolute;
     inset: auto 0 var(--bars-height) 0;
     z-index: 190;
     display: flex;
     justify-content: center;
-    padding-bottom: 0.875rem;
+    padding-bottom: var(--dock-lift);
     pointer-events: none;
-    background: linear-gradient(to top, var(--md-sys-color-surface) 30%, transparent);
   }
 
+  /* While recording it holds still, whatever is behind it. */
+  .dock[data-recording='true'] {
+    position: fixed;
+  }
+
+  /*
+   * The one rufous thing on the screen: a disc with the N on it. Rufous alone
+   * is too close to the ground to see its edge, so a celadon ring draws it,
+   * and a second ring breathes outward to say "press me". The shadow is there
+   * because the button floats over the list.
+   */
   .dock-mic {
-    @apply flex items-center justify-center rounded-full;
-    width: 4.5rem;
-    height: 4.5rem;
+    @apply relative flex items-center justify-center rounded-full;
+    width: 4.75rem;
+    height: 4.75rem;
     pointer-events: auto;
-    background: var(--md-sys-color-primary);
-    color: var(--md-sys-color-on-primary);
-    box-shadow:
-      0 0 0 6px rgb(var(--md-sys-color-primary-rgb) / 0.12),
-      0 12px 32px rgb(0 0 0 / 0.6);
-    transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), background-color 160ms;
+    background: var(--md-sys-color-accent);
+    color: var(--md-sys-color-on-accent);
+    box-shadow: var(--md-sys-elevation-3);
+    transition:
+      transform 160ms cubic-bezier(0.2, 0, 0, 1),
+      background-color 160ms,
+      color 160ms;
     /* The press belongs to the button: no scrolling, selection or long-press menu. */
     touch-action: none;
     user-select: none;
@@ -376,38 +557,79 @@
     -webkit-touch-callout: none;
   }
 
+  .dock-mic::before,
+  .dock-mic::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 9999px;
+    border: 2px solid var(--md-sys-color-primary);
+    pointer-events: none;
+    transition: border-color 160ms;
+  }
+
+  /* Idle: a ring goes out about every second and a half. */
+  .dock-mic::before {
+    animation: invite 1.4s cubic-bezier(0.2, 0, 0, 1) infinite;
+  }
+
   .dock-mic[data-state='starting'] {
     transform: scale(0.94);
     opacity: 0.85;
   }
 
+  /* While you hold, the button is under your thumb: it grows and the ring holds still. */
   .dock-mic[data-state='holding'] {
     transform: scale(1.18);
   }
 
+  .dock-mic[data-state='starting']::before,
+  .dock-mic[data-state='holding']::before,
+  .dock-mic[data-state='saving']::before {
+    animation: none;
+    opacity: 0;
+  }
+
+  /* Slid up to discard: the disc empties and its ring turns red. */
   .dock-mic[data-state='holding'][data-cancel='true'] {
-    background: var(--md-sys-color-error);
-    color: var(--md-sys-color-on-error);
+    background: var(--md-sys-color-surface-dim);
+    color: var(--md-sys-color-error);
     transform: scale(1);
   }
 
+  .dock-mic[data-state='holding'][data-cancel='true']::after {
+    border-color: var(--md-sys-color-error);
+  }
+
+  /* Hands-free: the disc turns celadon with a stop square, and the ring beats faster in red. */
   .dock-mic[data-state='locked'] {
-    background: var(--md-sys-color-error);
-    color: var(--md-sys-color-on-error);
-    box-shadow:
-      0 0 0 6px rgb(var(--md-sys-color-error-rgb) / 0.16),
-      0 12px 32px rgb(0 0 0 / 0.6);
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+  }
+
+  .dock-mic[data-state='locked']::before,
+  .dock-mic[data-state='locked']::after {
+    border-color: var(--md-sys-color-error);
+  }
+
+  .dock-mic[data-state='locked']::before {
+    animation-duration: 1.5s;
+  }
+
+  .dock-mic[data-state='saving'] {
+    opacity: 0.6;
   }
 
   .recording-panel {
     position: fixed;
-    inset: auto 0 0 0;
+    /* A card around the record button where it sits, ending just under it. */
+    inset: auto 0.75rem calc(var(--bars-height) + var(--dock-lift) - 1.75rem) 0.75rem;
     z-index: 180;
-    padding: 1.25rem 1.25rem calc(var(--bars-height) + 6.75rem);
-    border-radius: 1.75rem 1.75rem 0 0;
+    padding: 1.25rem 1.25rem 7.5rem;
+    border-radius: 1.75rem;
     background: var(--md-sys-color-surface-container-high);
-    border-top: 1px solid var(--md-sys-color-outline-variant);
-    box-shadow: 0 -24px 60px rgb(0 0 0 / 0.7);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.6);
     animation: rise 220ms cubic-bezier(0.2, 0, 0, 1);
   }
 
@@ -417,19 +639,25 @@
     z-index: 170;
     background: rgb(0 0 0 / 0.55);
     animation: fade 220ms ease-out;
+    /* Nothing scrolls behind a recording. */
+    touch-action: none;
   }
 
   /* ── Ask: the question field stays just above the tab bar or the keyboard ── */
 
   .screen-with-composer {
-    padding-bottom: calc(var(--bars-height) + 6rem);
+    padding-bottom: calc(var(--bottom-clearance) + var(--composer-height));
+  }
+
+  .composer-anchor {
+    scroll-margin-bottom: calc(var(--bottom-clearance) + var(--composer-height));
   }
 
   .composer {
     position: fixed;
     inset: auto 0 var(--bars-height) 0;
     z-index: 150;
-    padding: 0.75rem 1rem;
+    padding: 0.75rem 1.125rem;
     background: linear-gradient(to top, var(--md-sys-color-surface) 70%, transparent);
   }
 
@@ -482,6 +710,21 @@
     color: var(--md-sys-color-on-surface-variant);
   }
 
+  /* The line that speaks for an empty screen. */
+  .headline {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    line-height: 2.125rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--md-sys-color-on-surface);
+  }
+
+  /* The audio scrubber takes the ink of whatever it sits on. */
+  .seek {
+    accent-color: var(--md-sys-color-primary);
+  }
+
   .clamp-1,
   .clamp-2,
   .clamp-3 {
@@ -508,6 +751,20 @@
 
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* The ring around the record button: out and gone, a short rest, then the next. */
+@keyframes invite {
+  0% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+
+  80%,
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
   }
 }
 

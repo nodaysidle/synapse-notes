@@ -1,4 +1,5 @@
 import { ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { Button } from './Button'
 
 interface SnackbarOptions {
   actionLabel?: string
@@ -55,19 +56,20 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
           aria-live="polite"
           className="snackbar-slot"
         >
-          <div className="flex w-full max-w-md items-center gap-3 rounded-2xl border border-md3-outline-variant bg-md3-surface-container-highest py-2 pl-4 pr-2 text-md3-on-surface shadow-elevation-3">
+          <div className="slip flex w-full max-w-md items-center gap-3 rounded-md3-md bg-md3-surface-container py-2 pl-4 pr-2 shadow-elevation-3">
             <p className="min-w-0 flex-1 py-2 text-body-medium">{current.text}</p>
             {current.actionLabel && (
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant="ghost"
                 onClick={() => {
                   current.onAction?.()
                   dismiss()
                 }}
-                className="min-h-[48px] shrink-0 rounded-full px-3 text-label-large text-md3-primary"
+                className="shrink-0 text-md3-primary"
               >
                 {current.actionLabel}
-              </button>
+              </Button>
             )}
           </div>
         </div>

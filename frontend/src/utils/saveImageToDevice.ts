@@ -26,7 +26,7 @@ export async function saveImageToDevice(url: string, title: string): Promise<str
 
   if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
     const result = await ImageSaver.saveImage({ url, fileName })
-    return `Saved to ${result.relativePath}`
+    return `Saved to ${result.relativePath}.`
   }
 
   const anchor = document.createElement('a')
@@ -36,5 +36,5 @@ export async function saveImageToDevice(url: string, title: string): Promise<str
   document.body.appendChild(anchor)
   anchor.click()
   anchor.remove()
-  return 'Download started'
+  return 'Download started.'
 }

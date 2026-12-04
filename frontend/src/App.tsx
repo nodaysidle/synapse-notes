@@ -7,6 +7,7 @@ import { SessionProvider, useSessionState } from './contexts/SessionContext'
 import { useAndroidBackButton, useRecordShortcut } from './hooks/useAndroidShell'
 import { startUploadQueueSync } from './lib/syncUploads'
 import Ask from './pages/Ask'
+import Gallery from './pages/Gallery'
 import NoteDetail from './pages/NoteDetail'
 import { ThreadDetail, Threads } from './pages/Threads'
 import Timeline from './pages/Timeline'
@@ -20,12 +21,12 @@ function WhenReady({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-[100dvh] flex-col items-center justify-center px-8 text-center">
       {state.status === 'starting' ? (
-        <Spinner label="Starting Synapse" />
+        <Spinner label="Starting Synapse Notes" />
       ) : (
         <>
-          <p className="text-title-large">Synapse could not start</p>
+          <p className="headline">Synapse Notes could not start</p>
           <p className="text-soft mt-2 max-w-[18rem] text-sm leading-relaxed">
-            It needs a connection the first time, to set up your notebook.
+            It needs a connection the first time to set up your notes.
           </p>
           <Button className="mt-6" onClick={retry}>
             Try again
@@ -51,6 +52,7 @@ function Screens() {
         <Route path="ask" element={<Ask />} />
         <Route path="threads" element={<Threads />} />
         <Route path="threads/:tag" element={<ThreadDetail />} />
+        <Route path="gallery" element={<Gallery />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

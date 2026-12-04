@@ -1,5 +1,5 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
+import type { RealtimeChannel, RealtimePostgresChangesPayload } from '@supabase/supabase-js'
 import { type ProcessMode, startProcessing } from '../lib/api'
 import type { Note, NoteRow } from '../lib/database.types'
 import { supabase } from '../lib/supabase'
@@ -163,21 +163,35 @@ export function NotesProvider({ children }: { children: ReactNode }) {
       else void load()
     }
 
-    const channel = supabase
-      .channel(`notes:${notebookId}`)
-      .on<NoteRow>(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'notes', filter: `workspace_id=eq.${notebookId}` },
-        onChange,
-      )
-      .on<NoteRow>(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'notes', filter: `workspace_id=eq.${notebookId}` },
-        onChange,
-      )
-      // Deletes carry only the id, so they cannot be filtered by notebook.
-      .on<NoteRow>('postgres_changes', { event: 'DELETE', schema: 'public', table: 'notes' }, onChange)
-      .subscribe()
+    // A channel that joins before the saved session is read back joins without
+    // the sign-in token, and the server then hides every change from it for
+    // good. So the token is handed to Realtime first, and the join comes after.
+    let channel: RealtimeChannel | null = null
+    let stopped = false
+    void supabase.realtime
+      .setAuth()
+      .catch((error: unknown) => console.error('Could not sign Realtime in:', error))
+      .then(() => {
+        if (stopped) return
+        channel = supabase
+          .channel(`notes:${notebookId}`)
+          .on<NoteRow>(
+            'postgres_changes',
+            { event: 'INSERT', schema: 'public', table: 'notes', filter: `workspace_id=eq.${notebookId}` },
+            onChange,
+          )
+          .on<NoteRow>(
+            'postgres_changes',
+            { event: 'UPDATE', schema: 'public', table: 'notes', filter: `workspace_id=eq.${notebookId}` },
+            onChange,
+          )
+          // Deletes carry only the id, so they cannot be filtered by notebook.
+          .on<NoteRow>('postgres_changes', { event: 'DELETE', schema: 'public', table: 'notes' }, onChange)
+          .subscribe((state) => {
+            // Anything that changed between the first load and the join.
+            if (state === 'SUBSCRIBED') void load()
+          })
+      })
 
     // Realtime drops while the app is in the background; catch up on return.
     const refresh = () => {
@@ -195,7 +209,8 @@ export function NotesProvider({ children }: { children: ReactNode }) {
     })
 
     return () => {
-      void supabase.removeChannel(channel)
+      stopped = true
+      if (channel) void supabase.removeChannel(channel)
       document.removeEventListener('visibilitychange', refresh)
       window.removeEventListener('online', refresh)
       unsubscribeQueue()

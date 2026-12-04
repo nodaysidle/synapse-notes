@@ -82,15 +82,15 @@ export default function AudioPlayer({ audioUrl, duration }: AudioPlayerProps) {
                     type="button"
                     onClick={togglePlayPause}
                     aria-label={isPlaying ? 'Pause' : 'Play'}
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-md3-primary text-md3-on-primary transition-transform duration-150 active:scale-95"
+                    className="btn-primary flex h-12 w-12 shrink-0 items-center justify-center"
                 >
                     {isPlaying ? (
-                        <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <rect x="6" y="5" width="4" height="14" rx="1" />
                             <rect x="14" y="5" width="4" height="14" rx="1" />
                         </svg>
                     ) : (
-                        <svg className="ml-0.5 h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <svg className="ml-0.5 h-6 w-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M8 5.5v13a1 1 0 001.53.85l10.2-6.5a1 1 0 000-1.7L9.53 4.65A1 1 0 008 5.5z" />
                         </svg>
                     )}
@@ -104,8 +104,8 @@ export default function AudioPlayer({ audioUrl, duration }: AudioPlayerProps) {
                         step="0.1"
                         value={Math.min(currentTime, totalDuration || 0)}
                         onChange={handleSeek}
-                        className="h-12 w-full accent-[#C8FF00]"
-                        aria-label="Seek audio"
+                        className="seek h-12 w-full"
+                        aria-label="Recording position"
                     />
                     <div className="-mt-2 flex justify-between text-xs tabular-nums text-md3-on-surface-variant">
                         <span>{formatClock(currentTime)}</span>
@@ -122,11 +122,11 @@ export default function AudioPlayer({ audioUrl, duration }: AudioPlayerProps) {
                         type="button"
                         onClick={() => handleSpeedChange(speed)}
                         aria-pressed={playbackSpeed === speed}
-                        aria-label={`Set playback speed to ${speed}x`}
+                        aria-label={`${speed}x speed`}
                         className={`min-h-[48px] min-w-[48px] rounded-full px-2 text-sm font-semibold transition-colors ${
                             playbackSpeed === speed
                                 ? 'bg-md3-primary-container text-md3-on-primary-container'
-                                : 'text-md3-on-surface-variant'
+                                : 'text-md3-on-surface-variant active:bg-md3-on-surface/10'
                         }`}
                     >
                         {speed}x

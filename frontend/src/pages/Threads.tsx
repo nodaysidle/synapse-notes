@@ -1,7 +1,8 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BackIcon } from '../components/icons'
 import { NoteCard } from '../components/NoteCard'
+import { Button, Spinner } from '../components/ui'
 import { useNotes, withoutCard } from '../contexts/NotesContext'
 import { useGoBack } from '../hooks/useGoBack'
 import type { Note } from '../lib/database.types'
@@ -39,24 +40,44 @@ function threadTitle(tag: string): string {
 }
 
 function ThreadTile({ tag, notes }: Thread) {
-  const covers = notes.filter((note) => note.image_url).slice(0, 3)
+  const [broken, setBroken] = useState<ReadonlySet<string>>(new Set())
+  const covers = notes.filter((note) => note.image_url && !broken.has(note.image_url)).slice(0, 3)
+  const markBroken = (url: string | null) => {
+    if (url) setBroken((seen) => new Set(seen).add(url))
+  }
   return (
     <Link to={`/threads/${encodeURIComponent(tag)}`} className="card">
       {/* One picture fills the tile; with more, the newest leads and the rest stack beside it. */}
       <div className="picture flex aspect-[4/3] w-full gap-px">
         {covers.slice(0, 1).map((note) => (
-          <img key={note.id} src={note.image_url ?? undefined} alt="" loading="lazy" className="min-w-0 flex-[2]" />
+          <img
+            key={note.id}
+            src={note.image_url ?? undefined}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onError={() => markBroken(note.image_url)}
+            className="min-w-0 flex-[2]"
+          />
         ))}
         {covers.length > 1 && (
           <div className="flex min-w-0 flex-1 flex-col gap-px">
             {covers.slice(1).map((note) => (
-              <img key={note.id} src={note.image_url ?? undefined} alt="" loading="lazy" className="min-h-0 flex-1" />
+              <img
+                key={note.id}
+                src={note.image_url ?? undefined}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                onError={() => markBroken(note.image_url)}
+                className="min-h-0 flex-1"
+              />
             ))}
           </div>
         )}
       </div>
-      <div className="p-3">
-        <h2 className="clamp-1 text-base font-semibold text-md3-on-surface">{threadTitle(tag)}</h2>
+      <div className="p-3.5">
+        <h2 className="font-display clamp-1 text-lg font-semibold leading-snug text-md3-on-surface">{threadTitle(tag)}</h2>
         <p className="text-faint mt-0.5 text-xs">
           {notes.length === 1 ? '1 note' : `${notes.length} notes`} · {formatDay(notes[0].created_at)}
         </p>
@@ -66,16 +87,31 @@ function ThreadTile({ tag, notes }: Thread) {
 }
 
 export function Threads() {
-  const { notes, status } = useNotes()
+  const { notes, status, reload } = useNotes()
   const { threads, loose } = useMemo(() => buildThreads(notes), [notes])
   const older = withoutCard(notes).length
 
   return (
     <div className="screen">
-      <header className="mb-4">
+      <header className="screen-header">
         <h1 className="screen-title">Threads</h1>
         <p className="text-soft mt-1 text-sm">Your notes, gathered by what they are about.</p>
       </header>
+
+      {status === 'loading' && notes.length === 0 && (
+        <div className="screen-loading">
+          <Spinner label="Loading your threads" />
+        </div>
+      )}
+
+      {status === 'error' && (
+        <div role="alert" className="notice notice-error mb-4 flex items-center gap-3">
+          <p className="min-w-0 flex-1">Your threads could not be loaded. Check your connection.</p>
+          <Button size="sm" variant="secondary" className="shrink-0" onClick={reload}>
+            Try again
+          </Button>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         {threads.map((thread) => (
@@ -85,9 +121,9 @@ export function Threads() {
       </div>
 
       {status === 'ready' && threads.length === 0 && (
-        <div className="px-6 pt-[16vh] text-center">
-          <p className="text-title-large text-md3-on-surface">No threads yet</p>
-          <p className="text-soft mx-auto mt-2 max-w-[18rem] text-sm leading-relaxed">
+        <div className="empty-state">
+          <p className="headline">No threads yet</p>
+          <p className="text-soft mt-3 max-w-[19rem] text-base leading-relaxed">
             {older > 0
               ? 'Your older notes have no tags. Upgrade them from the Timeline and they will gather here.'
               : 'Each note gets a few tags when it is written up. Notes that share a tag gather here.'}
@@ -101,7 +137,7 @@ export function Threads() {
 export function ThreadDetail() {
   const { tag = '' } = useParams<{ tag: string }>()
   const goBack = useGoBack('/threads')
-  const { notes } = useNotes()
+  const { notes, status, reload } = useNotes()
 
   const inThread = useMemo(
     () =>
@@ -113,7 +149,7 @@ export function ThreadDetail() {
 
   return (
     <div className="screen">
-      <div className="-mx-2 mb-1">
+      <div className="top-bar">
         <button
           type="button"
           onClick={goBack}
@@ -123,18 +159,42 @@ export function ThreadDetail() {
           <BackIcon />
         </button>
       </div>
-      <header className="mb-4">
+      <header className="screen-header">
         <h1 className="screen-title break-words">{threadTitle(tag)}</h1>
-        <p className="text-soft mt-1 text-sm">{inThread.length === 1 ? '1 note' : `${inThread.length} notes`}</p>
+        {inThread.length > 0 && (
+          <p className="text-soft mt-1 text-sm">{inThread.length === 1 ? '1 note' : `${inThread.length} notes`}</p>
+        )}
       </header>
+
+      {status === 'loading' && notes.length === 0 && (
+        <div className="screen-loading">
+          <Spinner label="Loading this thread" />
+        </div>
+      )}
+
+      {status === 'error' && (
+        <div role="alert" className="notice notice-error mb-4 flex items-center gap-3">
+          <p className="min-w-0 flex-1">This thread could not be loaded. Check your connection.</p>
+          <Button size="sm" variant="secondary" className="shrink-0" onClick={reload}>
+            Try again
+          </Button>
+        </div>
+      )}
 
       <div className="space-y-3">
         {inThread.map((note) => (
-          <NoteCard key={note.id} note={note} day={formatDay(note.created_at)} />
+          <NoteCard key={note.id} note={note} showDay />
         ))}
       </div>
 
-      {inThread.length === 0 && <p className="text-soft py-10 text-center text-sm">Nothing in this thread any more.</p>}
+      {status === 'ready' && inThread.length === 0 && (
+        <div className="empty-state">
+          <p className="headline">Nothing in this thread</p>
+          <p className="text-soft mt-3 max-w-[19rem] text-base leading-relaxed">
+            Its notes were deleted, or their tags changed.
+          </p>
+        </div>
+      )}
     </div>
   )
 }

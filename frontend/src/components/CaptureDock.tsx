@@ -7,8 +7,8 @@ import { pushModal } from '../lib/modalStack'
 import { Recorder, RecorderError } from '../lib/recorder'
 import { onRecordingRequested } from '../lib/recordRequest'
 import { formatClock } from '../utils/formatting'
-import { MicIcon, StopIcon } from './icons'
-import { useSnackbar } from './ui'
+import { NMark, StopIcon } from './icons'
+import { Button, useSnackbar } from './ui'
 
 /**
  * The record button. One gesture makes a note: hold, talk, release.
@@ -29,7 +29,6 @@ const CANCEL_DISTANCE = 96
 const MIN_TAKE_MS = 600
 const MAX_TAKE_MS = 10 * 60_000
 const METER_BARS = 44
-const HINT_KEY = 'synapse.hint.capture'
 
 /** The one finger that started the recording; other touches are ignored. */
 interface Press {
@@ -42,8 +41,8 @@ const NO_PRESS: Press = { down: false, pointerId: null, startY: 0, cancel: false
 
 function startFailure(error: unknown): string {
   const reason = error instanceof RecorderError ? error.reason : 'failed'
-  if (reason === 'denied') return 'Synapse needs the microphone. Allow it in Settings › Apps › Synapse Notes.'
-  if (reason === 'no-microphone') return 'No microphone was found on this device.'
+  if (reason === 'denied') return 'Synapse Notes needs the microphone. Allow it in Settings › Apps › Synapse Notes.'
+  if (reason === 'no-microphone') return 'No microphone was found on this phone.'
   return 'Recording could not start. Try again.'
 }
 
@@ -54,7 +53,6 @@ export default function CaptureDock({ visible }: { visible: boolean }) {
   const [cancelArmed, setCancelArmed] = useState(false)
   const [elapsedMs, setElapsedMs] = useState(0)
   const [discardArmed, setDiscardArmed] = useState(false)
-  const [showHint, setShowHint] = useState(() => localStorage.getItem(HINT_KEY) === null)
 
   // Pointer events outrun renders, so the gesture reads its state from refs.
   const recorder = useRef<Recorder | null>(null)
@@ -97,12 +95,10 @@ export default function CaptureDock({ visible }: { visible: boolean }) {
         } else {
           await keepTake(take, owner)
           hapticDone()
-          localStorage.setItem(HINT_KEY, 'done')
-          setShowHint(false)
         }
       } catch (error) {
         console.error('Could not keep the recording:', error)
-        show('That recording could not be saved.')
+        show('That recording could not be saved. Record it again.')
       } finally {
         go('idle')
       }
@@ -112,6 +108,8 @@ export default function CaptureDock({ visible }: { visible: boolean }) {
 
   const begin = useCallback(async () => {
     if (phaseRef.current !== 'idle' || !recorder.current) return
+    // The button's place is the top of the home screen; the recording card opens there.
+    window.scrollTo(0, 0)
     go('starting')
     const attempt = ++startAttempts.current
     setCancelArmed(false)
@@ -329,7 +327,7 @@ export default function CaptureDock({ visible }: { visible: boolean }) {
                   />
                   {recording ? 'Recording' : phase === 'saving' ? 'Saving' : 'Starting'}
                 </p>
-                <p className="font-mono text-3xl font-semibold tabular-nums text-md3-on-surface" aria-live="off">
+                <p className="text-3xl font-semibold tabular-nums text-md3-on-surface" aria-live="off">
                   {formatClock(elapsedMs / 1000)}
                 </p>
               </div>
@@ -341,24 +339,19 @@ export default function CaptureDock({ visible }: { visible: boolean }) {
                   {status}
                 </p>
                 {phase === 'starting' && (
-                  <button
-                    type="button"
-                    onClick={cancelStart}
-                    className="min-h-[48px] shrink-0 rounded-full px-4 text-sm font-semibold text-soft"
-                  >
+                  <Button size="sm" variant="ghost" onClick={cancelStart} className="shrink-0 text-soft">
                     Cancel
-                  </button>
+                  </Button>
                 )}
                 {phase === 'locked' && (
-                  <button
-                    type="button"
+                  <Button
+                    size="sm"
+                    variant={discardArmed ? 'destructive' : 'ghost'}
                     onClick={() => (discardArmed ? void finish(false) : setDiscardArmed(true))}
-                    className={`min-h-[48px] shrink-0 rounded-full px-4 text-sm font-semibold ${
-                      discardArmed ? 'bg-md3-error text-md3-on-error' : 'text-md3-error active:bg-md3-error/10'
-                    }`}
+                    className={discardArmed ? 'shrink-0' : 'shrink-0 text-md3-error active:bg-md3-error/10'}
                   >
                     {discardArmed ? 'Tap again to discard' : 'Discard'}
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -366,30 +359,23 @@ export default function CaptureDock({ visible }: { visible: boolean }) {
         </>
       )}
 
-      <div className="dock">
-        <div className="flex flex-col items-center gap-2">
-          {showHint && phase === 'idle' && (
-            <p className="rounded-full bg-md3-surface-container-highest px-3 py-1.5 text-xs font-medium text-md3-on-surface">
-              Hold to talk · tap for hands-free
-            </p>
-          )}
-          <button
-            type="button"
-            className="dock-mic"
-            data-state={phase}
-            data-cancel={cancelArmed}
-            aria-label={label}
-            disabled={phase === 'saving'}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
-            onPointerCancel={handlePointerCancel}
-            onClick={handleClick}
-            onContextMenu={(event) => event.preventDefault()}
-          >
-            {phase === 'locked' ? <StopIcon className="h-8 w-8" /> : <MicIcon className="h-8 w-8" />}
-          </button>
-        </div>
+      <div className="dock" data-recording={phase !== 'idle'}>
+        <button
+          type="button"
+          className="dock-mic"
+          data-state={phase}
+          data-cancel={cancelArmed}
+          aria-label={label}
+          disabled={phase === 'saving'}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerCancel}
+          onClick={handleClick}
+          onContextMenu={(event) => event.preventDefault()}
+        >
+          {phase === 'locked' ? <StopIcon className="h-8 w-8" /> : <NMark />}
+        </button>
       </div>
     </>
   )

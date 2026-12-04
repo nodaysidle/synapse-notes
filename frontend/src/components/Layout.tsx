@@ -2,7 +2,7 @@ import { ReactNode, useEffect } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useKeyboardOpen } from '../hooks/useKeyboardOpen'
 import CaptureDock from './CaptureDock'
-import { AskIcon, ThreadsIcon, TimelineIcon } from './icons'
+import { AskIcon, ImageIcon, ThreadsIcon, TimelineIcon } from './icons'
 
 interface Tab {
   to: string
@@ -21,13 +21,14 @@ const TABS: Tab[] = [
   },
   { to: '/ask', label: 'Ask', icon: <AskIcon />, owns: (path) => path.startsWith('/ask') },
   { to: '/threads', label: 'Threads', icon: <ThreadsIcon />, owns: (path) => path.startsWith('/threads') },
+  { to: '/gallery', label: 'Gallery', icon: <ImageIcon />, owns: (path) => path.startsWith('/gallery') },
 ]
 
 export default function Layout() {
   const { pathname } = useLocation()
   const keyboardOpen = useKeyboardOpen()
-  // The record button lives where notes are browsed, not where one is read or asked about.
-  const dockVisible = !keyboardOpen && (pathname === '/' || pathname.startsWith('/threads'))
+  // The record button belongs to the home screen only.
+  const dockVisible = !keyboardOpen && pathname === '/'
 
   useEffect(() => {
     const root = document.documentElement

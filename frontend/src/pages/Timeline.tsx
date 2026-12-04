@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { CloudOffIcon, CloseIcon, SearchIcon } from '../components/icons'
 import { NoteCard } from '../components/NoteCard'
+import { Steps } from '../components/StageProgress'
 import { Button, Spinner, useSnackbar } from '../components/ui'
 import { useNotes, withoutCard } from '../contexts/NotesContext'
 import { type NoteMatch, searchByMeaning, startProcessing } from '../lib/api'
 import type { Note } from '../lib/database.types'
 import { activeUploadId, listPendingUploads, type PendingUpload, subscribeQueue } from '../lib/uploadQueue'
-import { formatDay, formatLength } from '../utils/formatting'
+import { formatDay } from '../utils/formatting'
 
 /**
  * A note scoring below this against the search words is not about them.
@@ -46,20 +47,28 @@ function usePendingUploads(): { items: PendingUpload[]; active: string | null } 
   return useMemo(() => JSON.parse(snapshot) as { items: PendingUpload[]; active: string | null }, [snapshot])
 }
 
-function PendingUploadCard({ item, uploading }: { item: PendingUpload; uploading: boolean }) {
+/**
+ * A recording that has not reached the server yet. It is laid out like the note
+ * card it becomes, so nothing jumps when the upload lands.
+ */
+function PendingUploadCard({ uploading }: { uploading: boolean }) {
   return (
-    <div className="card flex items-center gap-3.5 p-3.5">
-      <div className="picture flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center rounded-2xl text-md3-on-surface-variant">
-        {uploading ? <Spinner size="sm" label="Uploading" /> : <CloudOffIcon />}
+    <div className="card flex gap-3.5 p-3.5">
+      <div
+        className={`picture flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center rounded-md3-sm text-md3-on-surface-variant ${
+          uploading ? 'picture-pending' : ''
+        }`}
+      >
+        {!uploading && <CloudOffIcon />}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-base font-semibold text-md3-on-surface">
-          {uploading ? 'Uploading your note…' : 'Saved on this phone'}
-        </p>
-        <p className="text-soft mt-1 text-sm">
-          {uploading ? 'It will be transcribed next.' : 'It uploads by itself when you are back online.'}
-        </p>
-        <p className="text-faint mt-2 text-xs">{formatLength(item.duration) ?? 'A moment'} of audio</p>
+        <p className="font-display text-lg font-semibold leading-snug text-md3-on-surface">New note</p>
+        <div className="mt-2.5">
+          <Steps current={-1} label={uploading ? 'Uploading…' : 'Saved on this phone'} />
+        </div>
+        {!uploading && (
+          <p className="text-soft mt-1 text-xs leading-snug">It uploads by itself when it can. Nothing is lost.</p>
+        )}
       </div>
     </div>
   )
@@ -133,17 +142,18 @@ export default function Timeline() {
       }
     }
     setUpgrading(false)
-    if (failed > 0) show(`${failed} could not be started. Check your connection and try again.`)
+    if (failed > 0) show(`${failed === 1 ? '1 note' : `${failed} notes`} could not be started. Check your connection and try again.`)
   }
 
-  const empty = status === 'ready' && notes.length === 0 && pending.items.length === 0
 
   return (
     <div className="screen">
-      <header className="mb-4">
-        <h1 className="screen-title">Synapse Notes</h1>
+      <header className="masthead">
+        <h1 className="wordmark">
+          Synapse <em>Notes</em>
+        </h1>
         {notes.length > 0 && (
-          <label className="relative mt-3 block">
+          <label className="relative mt-6 block">
             <span className="sr-only">Search your notes</span>
             <SearchIcon className="text-faint pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2" />
             <input
@@ -170,15 +180,15 @@ export default function Timeline() {
       </header>
 
       {status === 'loading' && notes.length === 0 && (
-        <div className="flex justify-center py-16">
+        <div className="screen-loading">
           <Spinner label="Loading your notes" />
         </div>
       )}
 
       {status === 'error' && (
-        <div className="notice flex items-center gap-3">
+        <div role="alert" className="notice notice-error mb-4 flex items-center gap-3">
           <p className="min-w-0 flex-1">Your notes could not be loaded. You can still record; it will upload later.</p>
-          <Button size="sm" variant="secondary" onClick={reload}>
+          <Button size="sm" variant="secondary" className="shrink-0" onClick={reload}>
             Try again
           </Button>
         </div>
@@ -187,16 +197,18 @@ export default function Timeline() {
       {trimmed ? (
         <div className="space-y-3">
           {wordMatches.map((note) => (
-            <NoteCard key={note.id} note={note} day={formatDay(note.created_at)} />
+            <NoteCard key={note.id} note={note} showDay />
           ))}
 
           {related.length > 0 && (
-            <>
-              <h2 className="eyebrow pt-3">Related by meaning</h2>
-              {related.map((note) => (
-                <NoteCard key={note.id} note={note} day={formatDay(note.created_at)} />
-              ))}
-            </>
+            <section className="pt-3">
+              <h2 className="eyebrow mb-2">Related by meaning</h2>
+              <div className="space-y-3">
+                {related.map((note) => (
+                  <NoteCard key={note.id} note={note} showDay />
+                ))}
+              </div>
+            </section>
           )}
 
           {searching && wordMatches.length === 0 && related.length === 0 && (
@@ -226,26 +238,19 @@ export default function Timeline() {
           )}
 
           {pending.items.map((item) => (
-            <PendingUploadCard key={item.id} item={item} uploading={pending.active === item.id} />
+            <PendingUploadCard key={item.id} uploading={pending.active === item.id} />
           ))}
 
           {groups.map((group) => (
-            <section key={group.day} className="space-y-3">
-              <h2 className="eyebrow pt-3">{group.day}</h2>
-              {group.notes.map((note) => (
-                <NoteCard key={note.id} note={note} hero={note.id === newestId} />
-              ))}
+            <section key={group.day} className="pt-3">
+              <h2 className="eyebrow mb-2">{group.day}</h2>
+              <div className="space-y-3">
+                {group.notes.map((note) => (
+                  <NoteCard key={note.id} note={note} hero={note.id === newestId} />
+                ))}
+              </div>
             </section>
           ))}
-
-          {empty && (
-            <div className="px-6 pt-[18vh] text-center">
-              <p className="text-title-large text-md3-on-surface">Say it, and it's kept</p>
-              <p className="text-soft mx-auto mt-2 max-w-[18rem] text-sm leading-relaxed">
-                Hold the button and talk. Let go, and Synapse writes it up with a title, a summary and a picture.
-              </p>
-            </div>
-          )}
         </div>
       )}
     </div>

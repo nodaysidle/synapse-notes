@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom'
 import AudioPlayer from '../components/AudioPlayer'
 import {
   BackIcon,
-  ChevronIcon,
   DownloadIcon,
   EditIcon,
   ImageIcon,
@@ -11,7 +10,7 @@ import {
   TodoIcon,
   TrashIcon,
 } from '../components/icons'
-import { displayTitle, Picture } from '../components/NoteCard'
+import { displayTitle, NoteRow, Picture } from '../components/NoteCard'
 import { StageProgress } from '../components/StageProgress'
 import { Button, Dialog, Sheet, Spinner, useSnackbar } from '../components/ui'
 import { isInProgress, retryMode, useNotes } from '../contexts/NotesContext'
@@ -19,7 +18,7 @@ import { deleteNote, findConnections, type NoteMatch, startProcessing } from '..
 import type { Note } from '../lib/database.types'
 import { supabase } from '../lib/supabase'
 import { useGoBack } from '../hooks/useGoBack'
-import { formatDay, formatLength, formatMoment } from '../utils/formatting'
+import { formatLength, formatMoment } from '../utils/formatting'
 import { saveImageToDevice } from '../utils/saveImageToDevice'
 
 /**
@@ -51,24 +50,18 @@ function Connections({ note }: { note: Note }) {
   if (matches.length === 0) return null
 
   return (
-    <section className="mt-8">
+    <section className="mt-6">
       <h2 className="eyebrow mb-2">Connects to</h2>
       <div className="card divide-y divide-md3-outline-variant/70">
         {matches.map((match) => (
-          <Link
+          <NoteRow
             key={match.id}
-            to={`/notes/${match.id}`}
-            className="flex min-h-[4rem] items-center gap-3 px-3.5 py-2.5 active:bg-md3-surface-container-high"
-          >
-            <div className="picture h-11 w-11 shrink-0 rounded-xl">
-              {match.image_url && <img src={match.image_url} alt="" loading="lazy" />}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="clamp-1 text-sm font-semibold text-md3-on-surface">{match.title}</p>
-              <p className="text-faint text-xs">{formatDay(match.created_at)}</p>
-            </div>
-            <ChevronIcon className="text-faint h-5 w-5 shrink-0" />
-          </Link>
+            id={match.id}
+            title={match.title}
+            transcript={match.transcript}
+            imageUrl={match.image_url}
+            createdAt={match.created_at}
+          />
         ))}
       </div>
     </section>
@@ -132,7 +125,7 @@ function Editor({ note, onDone }: { note: Note; onDone: () => void }) {
 export default function NoteDetail() {
   const { id } = useParams<{ id: string }>()
   const goBack = useGoBack()
-  const { notes, status, forget } = useNotes()
+  const { notes, status, reload, forget } = useNotes()
   const { show } = useSnackbar()
   const note = notes.find((candidate) => candidate.id === id)
 
@@ -164,17 +157,29 @@ export default function NoteDetail() {
 
   if (!note) {
     return (
-      <div className="screen flex flex-col items-center justify-center text-center">
+      <div className="screen">
+        <div className="top-bar">
+          <button type="button" onClick={goBack} className="icon-button" aria-label="Back">
+            <BackIcon />
+          </button>
+        </div>
+
         {status === 'loading' || deleting ? (
-          <Spinner label={deleting ? 'Deleting the note' : 'Loading the note'} />
-        ) : (
-          <>
-            <p className="text-title-large">This note is not here</p>
-            <p className="text-soft mt-2 text-sm">It may have been deleted.</p>
-            <Button className="mt-6" onClick={goBack}>
-              Back
+          <div className="screen-loading">
+            <Spinner label={deleting ? 'Deleting the note' : 'Loading the note'} />
+          </div>
+        ) : status === 'error' ? (
+          <div role="alert" className="notice notice-error mb-4 flex items-center gap-3">
+            <p className="min-w-0 flex-1">This note could not be loaded. Check your connection.</p>
+            <Button size="sm" variant="secondary" className="shrink-0" onClick={reload}>
+              Try again
             </Button>
-          </>
+          </div>
+        ) : (
+          <div className="empty-state">
+            <p className="headline">This note is not here</p>
+            <p className="text-soft mt-3 max-w-[19rem] text-base leading-relaxed">It may have been deleted.</p>
+          </div>
         )}
       </div>
     )
@@ -200,14 +205,15 @@ export default function NoteDetail() {
   }
 
   const retry = () =>
-    run(() => startProcessing(note.id, retryMode(note)), 'That did not start. Check your connection.')
+    run(() => startProcessing(note.id, retryMode(note)), 'This note could not be written up. Check your connection and try again.')
 
-  const repaint = () => run(() => startProcessing(note.id, 'image'), 'A new picture could not be started.')
+  const repaint = () =>
+    run(() => startProcessing(note.id, 'image'), 'A new picture could not be started. Check your connection and try again.')
 
   const savePicture = () =>
     run(async () => {
       if (note.image_url) show(await saveImageToDevice(note.image_url, displayTitle(note)))
-    }, 'The picture could not be saved to your phone.')
+    }, 'The picture could not be saved to your phone. Try again.')
 
   const remove = () =>
     run(async () => {
@@ -227,12 +233,18 @@ export default function NoteDetail() {
 
   return (
     <div className="screen">
-      <div className="-mx-2 mb-1 flex items-center justify-between">
+      <div className="top-bar">
         <button type="button" onClick={goBack} className="icon-button" aria-label="Back">
           <BackIcon />
         </button>
         {!editing && (
-          <button type="button" onClick={() => setMenuOpen(true)} className="icon-button" aria-label="Note options">
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            disabled={busy}
+            className="icon-button"
+            aria-label="Note options"
+          >
             {busy ? <Spinner size="sm" label="Working" /> : <MoreIcon />}
           </button>
         )}
@@ -242,23 +254,27 @@ export default function NoteDetail() {
         <Editor note={note} onDone={() => setEditing(false)} />
       ) : (
         <>
-          {(note.image_url || working) && <Picture note={note} className="aspect-[3/2] w-full rounded-3xl" />}
-
-          <h1 className="screen-title mt-4 break-words">{displayTitle(note)}</h1>
-          <p className="text-faint mt-1 text-sm">
-            {formatMoment(note.created_at)}
-            {length ? ` · ${length}` : ''}
-          </p>
-
-          {note.tags.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {note.tags.map((tag) => (
-                <Link key={tag} to={`/threads/${encodeURIComponent(tag)}`} className="chip-button">
-                  {tag}
-                </Link>
-              ))}
-            </div>
+          {(note.image_url || working) && (
+            <Picture src={note.image_url} pending={working} className="mb-4 aspect-[3/2] w-full rounded-md3-md" />
           )}
+
+          <header className="screen-header">
+            <h1 className="screen-title break-words">{displayTitle(note)}</h1>
+            <p className="text-faint mt-1 text-sm">
+              {formatMoment(note.created_at)}
+              {length ? ` · ${length}` : ''}
+            </p>
+
+            {note.tags.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {note.tags.map((tag) => (
+                  <Link key={tag} to={`/threads/${encodeURIComponent(tag)}`} className="chip-button">
+                    {tag}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </header>
 
           {working && (
             <div className="notice mt-5">
@@ -268,9 +284,9 @@ export default function NoteDetail() {
           )}
 
           {failed && (
-            <div role="alert" className="notice notice-error mt-5">
-              <p className="font-semibold">{note.processing_error ?? 'This note could not be processed.'}</p>
-              <Button size="sm" variant="secondary" className="mt-3" onClick={retry} loading={busy}>
+            <div role="alert" className="notice notice-error mt-5 flex items-center gap-3">
+              <p className="min-w-0 flex-1">{note.processing_error ?? 'This note could not be written up.'}</p>
+              <Button size="sm" variant="secondary" className="shrink-0" onClick={retry} loading={busy}>
                 Try again
               </Button>
             </div>
@@ -312,14 +328,15 @@ export default function NoteDetail() {
                 {text}
               </p>
               {long && (
-                <button
-                  type="button"
+                <Button
+                  size="sm"
+                  variant="ghost"
                   onClick={() => setExpanded((open) => !open)}
                   aria-expanded={expanded}
-                  className="-ml-3 mt-1 min-h-[48px] rounded-full px-3 text-sm font-semibold text-md3-primary"
+                  className="-ml-4 mt-1 text-md3-primary"
                 >
                   {expanded ? 'Show less' : 'Show all'}
-                </button>
+                </Button>
               )}
             </section>
           )}
@@ -370,7 +387,7 @@ export default function NoteDetail() {
         title="Delete this note?"
         confirmLabel="Delete"
       >
-        The note, its recording and its picture are removed for good.
+        The note, its recording and its picture are deleted for good.
       </Dialog>
     </div>
   )

@@ -1,4 +1,4 @@
-export { Button } from './Button'
+export { Button, buttonClasses } from './Button'
 export { Spinner } from './Spinner'
 export { Dialog } from './Dialog'
 export { Sheet } from './Sheet'

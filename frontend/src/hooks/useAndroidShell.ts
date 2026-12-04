@@ -4,6 +4,7 @@ import { App } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { dismissTopModal } from '../lib/modalStack'
 import { requestRecording } from '../lib/recordRequest'
+import { hasAppHistory } from './useGoBack'
 
 /**
  * `useNavigate` returns a new function after every route change. Effects that
@@ -32,7 +33,7 @@ export function useAndroidBackButton() {
       return
     }
 
-    const listener = App.addListener('backButton', ({ canGoBack }) => {
+    const listener = App.addListener('backButton', () => {
       if (dismissTopModal()) return
 
       const path = pathRef.current
@@ -43,12 +44,13 @@ export function useAndroidBackButton() {
         return
       }
 
-      if (canGoBack) {
+      if (hasAppHistory()) {
         navigate.current(-1)
         return
       }
 
-      navigate.current('/', { replace: true })
+      const fallback = path.startsWith('/threads/') ? '/threads' : '/'
+      navigate.current(fallback, { replace: true })
     })
 
     return () => {

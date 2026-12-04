@@ -1,6 +1,7 @@
 import { KeyboardEvent, ReactNode, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { pushModal } from '../../lib/modalStack'
+import { Button } from './Button'
 
 interface DialogProps {
   open: boolean
@@ -63,8 +64,6 @@ export function Dialog({
     }
   }
 
-  const action = 'min-h-[48px] min-w-[72px] rounded-full px-4 text-sm font-semibold'
-
   return createPortal(
     <div className="fixed inset-0 z-[300] flex items-center justify-center p-6">
       <div className="absolute inset-0 bg-black/60" aria-hidden="true" onClick={onClose} />
@@ -75,31 +74,30 @@ export function Dialog({
         aria-labelledby="dialog-title"
         aria-describedby="dialog-content"
         onKeyDown={handleKeyDown}
-        className="relative w-full max-w-sm rounded-[1.75rem] bg-md3-surface-container-high p-6 shadow-elevation-3"
+        className="relative w-full max-w-sm rounded-md3-xl bg-md3-surface-container-high p-6 shadow-elevation-3"
       >
-        <h2 id="dialog-title" className="text-title-large text-md3-on-surface">
+        <h2 id="dialog-title" className="font-display text-[1.375rem] font-semibold leading-7 text-md3-on-surface">
           {title}
         </h2>
         <div id="dialog-content" className="text-soft mt-3 text-body-medium">
           {children}
         </div>
         <div className="mt-6 flex justify-end gap-2">
-          <button type="button" data-dialog-cancel onClick={onClose} className={`${action} text-md3-on-surface active:bg-md3-on-surface/10`}>
+          <Button variant="ghost" size="sm" data-dialog-cancel onClick={onClose} className="min-w-[72px]">
             {cancelLabel}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant={destructive ? 'destructive' : 'primary'}
+            size="sm"
             data-dialog-confirm
             onClick={() => {
               onConfirm()
               onClose()
             }}
-            className={`${action} ${
-              destructive ? 'bg-md3-error text-md3-on-error' : 'bg-md3-primary text-md3-on-primary'
-            }`}
+            className="min-w-[72px]"
           >
             {confirmLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </div>,

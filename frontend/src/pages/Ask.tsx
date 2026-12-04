@@ -1,11 +1,10 @@
 import { FormEvent, Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ChevronIcon, SendIcon } from '../components/icons'
-import { Spinner } from '../components/ui'
+import { SendIcon } from '../components/icons'
+import { NoteRow } from '../components/NoteCard'
+import { Button, Spinner } from '../components/ui'
 import { useNotes } from '../contexts/NotesContext'
 import type { AskSource } from '../lib/api'
 import { ask, clearExchanges, type Exchange, useExchanges } from '../lib/askStore'
-import { formatDay } from '../utils/formatting'
 
 const MAX_QUESTION = 500
 
@@ -38,20 +37,14 @@ function Sources({ sources }: { sources: AskSource[] }) {
       <h3 className="eyebrow mb-2">{cited.length > 0 ? 'From your notes' : 'Closest notes'}</h3>
       <div className="card divide-y divide-md3-outline-variant/70">
         {shown.map((source) => (
-          <Link
+          <NoteRow
             key={source.id}
-            to={`/notes/${source.id}`}
-            className="flex min-h-[3.75rem] items-center gap-3 px-3.5 py-2 active:bg-md3-surface-container-high"
-          >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-md3-primary-container text-xs font-semibold text-md3-on-primary-container">
-              {source.n}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="clamp-1 text-sm font-semibold text-md3-on-surface">{source.title}</p>
-              <p className="text-faint text-xs">{formatDay(source.created_at)}</p>
-            </div>
-            <ChevronIcon className="text-faint h-5 w-5 shrink-0" />
-          </Link>
+            id={source.id}
+            title={source.title}
+            imageUrl={source.image_url}
+            createdAt={source.created_at}
+            badge={cited.length > 0 ? source.n : undefined}
+          />
         ))}
       </div>
     </div>
@@ -61,7 +54,8 @@ function Sources({ sources }: { sources: AskSource[] }) {
 function ExchangeView({ exchange }: { exchange: Exchange }) {
   return (
     <article>
-      <h2 className="ml-auto w-fit max-w-[85%] rounded-3xl rounded-br-lg bg-md3-surface-container-highest px-4 py-2.5 text-base font-medium text-md3-on-surface">
+      {/* Your question is a slip, like your notes; the answer is the app's and sits on the ground. */}
+      <h2 className="slip ml-auto w-fit max-w-[85%] rounded-md3-md rounded-br-md3-xs bg-md3-surface-container px-4 py-2.5 text-base font-medium">
         {exchange.question}
       </h2>
       <div className="mt-4" aria-live="polite">
@@ -72,15 +66,11 @@ function ExchangeView({ exchange }: { exchange: Exchange }) {
           </div>
         )}
         {exchange.state === 'failed' && (
-          <div className="notice notice-error flex items-center gap-3">
+          <div role="alert" className="notice notice-error flex items-center gap-3">
             <p className="min-w-0 flex-1">No answer came back. Check your connection.</p>
-            <button
-              type="button"
-              onClick={() => ask(exchange.question)}
-              className="min-h-[48px] shrink-0 rounded-full px-3 text-sm font-semibold"
-            >
-              Ask again
-            </button>
+            <Button size="sm" variant="secondary" className="shrink-0" onClick={() => ask(exchange.question)}>
+              Try again
+            </Button>
           </div>
         )}
         {exchange.state === 'answered' &&
@@ -129,16 +119,12 @@ export default function Ask() {
 
   return (
     <div className="screen screen-with-composer">
-      <header className="mb-5 flex items-center justify-between">
+      <header className="screen-header flex items-center justify-between">
         <h1 className="screen-title">Ask</h1>
         {exchanges.length > 0 && (
-          <button
-            type="button"
-            onClick={clearExchanges}
-            className="-mr-3 min-h-[48px] rounded-full px-3 text-sm font-semibold text-md3-on-surface-variant"
-          >
+          <Button size="sm" variant="ghost" onClick={clearExchanges} className="-my-1.5 -mr-4 text-md3-on-surface-variant">
             Clear
-          </button>
+          </Button>
         )}
       </header>
 
@@ -150,14 +136,15 @@ export default function Ask() {
           {notes.length > 0 && (
             <div className="mt-6 flex flex-col items-start gap-2.5">
               {suggestions.map((suggestion) => (
-                <button
+                <Button
                   key={suggestion}
-                  type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => ask(suggestion)}
-                  className="btn-secondary min-h-[48px] px-4 text-left text-sm !font-medium"
+                  className="py-2 text-left"
                 >
                   {suggestion}
-                </button>
+                </Button>
               ))}
             </div>
           )}
@@ -169,10 +156,10 @@ export default function Ask() {
           ))}
         </div>
       )}
-      <div ref={endRef} />
+      <div ref={endRef} className="composer-anchor" />
 
       <form onSubmit={submit} className="composer">
-        <div className="mx-auto flex max-w-[32rem] items-center gap-2">
+        <div className="mx-auto flex max-w-[31.75rem] items-center gap-2">
           <label className="min-w-0 flex-1">
             <span className="sr-only">Ask about your notes</span>
             <input
@@ -188,7 +175,7 @@ export default function Ask() {
             type="submit"
             disabled={!question.trim() || latest?.state === 'asking'}
             aria-label="Ask"
-            className="btn-primary flex h-[3.25rem] w-[3.25rem] shrink-0 items-center justify-center disabled:opacity-40"
+            className="btn-primary flex h-[3.25rem] w-[3.25rem] shrink-0 items-center justify-center"
           >
             <SendIcon />
           </button>

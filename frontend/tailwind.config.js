@@ -29,6 +29,8 @@ export default {
           'on-surface-variant-high': 'rgb(var(--md-sys-color-on-surface-variant-high-rgb) / <alpha-value>)',
           'outline': 'rgb(var(--md-sys-color-outline-rgb) / <alpha-value>)',
           'outline-variant': 'rgb(var(--md-sys-color-outline-variant-rgb) / <alpha-value>)',
+          'accent': 'rgb(var(--md-sys-color-accent-rgb) / <alpha-value>)',
+          'on-accent': 'rgb(var(--md-sys-color-on-accent-rgb) / <alpha-value>)',
           'error': 'rgb(var(--md-sys-color-error-rgb) / <alpha-value>)',
           'on-error': 'rgb(var(--md-sys-color-on-error-rgb) / <alpha-value>)',
           'error-container': 'rgb(var(--md-sys-color-error-container-rgb) / <alpha-value>)',
