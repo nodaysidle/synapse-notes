@@ -34,7 +34,7 @@
 </p>
 
 <p align="center">
-  <img alt="Android" src="https://img.shields.io/badge/Android-24%2B-C8FF00?style=flat-square&logo=android&logoColor=0A0A0F">
+  <img alt="Android" src="https://img.shields.io/badge/Android-24%2B-AED1A4?style=flat-square&logo=android&logoColor=15372C">
   <img alt="Version" src="https://img.shields.io/badge/v0.5.0-debug-6B6B80?style=flat-square">
   <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black">
   <img alt="Supabase" src="https://img.shields.io/badge/Backend-Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white">
@@ -72,9 +72,10 @@ Android only (`com.synapse.notes`), sideloaded as a debug APK. There are no acco
 | **Timeline** | Every note, newest first, as a card with its picture, title, summary, tags and to-do count. Search matches words at once and then adds notes related by meaning. |
 | **Ask** | Ask a question about what you have recorded. The answer is written only from your notes and lists the ones it used. |
 | **Threads** | Notes gathered by tag. Open a thread to read everything you have said on one subject. |
+| **Gallery** | Every picture your notes have, newest first. Tap one to see it large, save it to the phone or open its note. |
 | **Note** | Picture, summary, to-dos, the recording with speed control, the full text, and the notes it connects to. Edit the title and text, paint a new picture, save the picture to the phone, or delete the note. |
 
-The record button is on the Timeline and Threads. Long-press the app icon for a **Record** shortcut that opens the app already recording.
+The record button is on the Timeline only, a little below the middle of the screen. Long-press the app icon for a **Record** shortcut that opens the app already recording.
 
 Notes made before 0.5.0 have no summary or tags. The Timeline offers to upgrade them in one tap; that also replaces their pictures, and keeps any title you typed yourself.
 

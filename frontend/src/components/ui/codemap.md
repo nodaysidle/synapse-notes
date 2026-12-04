@@ -4,7 +4,7 @@
 The small UI kit, exported from `index.ts`.
 
 ## Components
-- **Button** — `primary`, `secondary`, `ghost`; sizes `sm` (48px) and `md` (52px); `loading` state.
+- **Button** — `primary` (filled), `secondary` (outlined), `ghost` (text) and `destructive` (delete); sizes `sm` (48px) and `md` (52px); `loading` state. `buttonClasses()` gives a link the same look.
 - **Spinner** — a labelled busy indicator.
 - **Sheet** — a bottom sheet for a short list of actions.
 - **Dialog** — a confirmation. A `destructive` dialog puts focus on Cancel.
