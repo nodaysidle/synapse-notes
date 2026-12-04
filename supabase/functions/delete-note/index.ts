@@ -49,9 +49,10 @@ serve(async (req) => {
       throw new Error(`Could not delete the note: ${deleteError.message}`);
     }
 
+    const owner = { notebookId: caller.notebookId, noteId };
     await Promise.all([
-      removeObject(caller.admin, "audio", note.audio_url),
-      removeObject(caller.admin, "images", note.image_url),
+      removeObject(caller.admin, "audio", note.audio_url, owner),
+      removeObject(caller.admin, "images", note.image_url, owner),
     ]);
 
     return json(req, { deleted: true });

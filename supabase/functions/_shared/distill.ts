@@ -103,7 +103,16 @@ export function parseCard(raw: unknown): MemoryCard {
   return {
     title,
     summary: cleanLine(record.summary, 600),
-    tags: cleanList(record.tags, MAX_TAGS, 32).map((tag) => tag.toLowerCase()),
+    // Lower-cased before duplicates are dropped, so "Work" and "work" are one tag.
+    tags: cleanList(
+      Array.isArray(record.tags)
+        ? record.tags.map((tag) =>
+          typeof tag === "string" ? tag.toLowerCase() : tag
+        )
+        : record.tags,
+      MAX_TAGS,
+      32,
+    ),
     actionItems: cleanList(record.action_items, MAX_ACTION_ITEMS, 160),
     language: /^[a-z]{2}$/.test(language) ? language : null,
     imageSubject,

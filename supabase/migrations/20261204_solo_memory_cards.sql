@@ -108,3 +108,22 @@ DROP FUNCTION IF EXISTS public.get_workspace_by_invite_code(text);
 DROP POLICY IF EXISTS "workspace_members_insert" ON workspace_members;
 DROP POLICY IF EXISTS "workspace_members_delete" ON workspace_members;
 DROP POLICY IF EXISTS "workspaces_insert"        ON workspaces;
+
+
+-- ── 5. Live updates for notes ────────────────────────────────────────────────
+-- The app follows a note's progress over Realtime, which only carries tables
+-- in this publication. The first migration added `notes`, but a project can
+-- have lost it since, so it is added again where missing.
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime')
+     AND NOT EXISTS (
+       SELECT 1 FROM pg_publication_tables
+       WHERE pubname = 'supabase_realtime'
+         AND schemaname = 'public'
+         AND tablename = 'notes'
+     ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.notes;
+  END IF;
+END $$;

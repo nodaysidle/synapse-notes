@@ -34,7 +34,9 @@ serve(async (req) => {
 
   try {
     const body = await readJsonObject(req);
-    const noteId = typeof body.noteId === "string" ? body.noteId : null;
+    const noteId = typeof body.noteId === "string" && body.noteId.trim()
+      ? body.noteId.trim()
+      : null;
     const query = typeof body.query === "string" ? body.query.trim() : "";
     const limit = Math.min(
       Math.max(typeof body.limit === "number" ? Math.floor(body.limit) : 5, 1),

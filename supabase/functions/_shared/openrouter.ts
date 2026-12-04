@@ -68,15 +68,19 @@ interface TranscriptionResponse {
   text?: string;
 }
 
+/**
+ * Encoded a piece at a time. Each piece is a multiple of three bytes, so the
+ * pieces join into valid base64 without a second full copy of the recording.
+ */
 function toBase64(bytes: Uint8Array): string {
   const parts: string[] = [];
-  const chunkSize = 8192;
+  const chunkSize = 3 * 4096;
   for (let index = 0; index < bytes.length; index += chunkSize) {
     parts.push(
-      String.fromCharCode(...bytes.subarray(index, index + chunkSize)),
+      btoa(String.fromCharCode(...bytes.subarray(index, index + chunkSize))),
     );
   }
-  return btoa(parts.join(""));
+  return parts.join("");
 }
 
 export async function transcribeWithOpenRouter(

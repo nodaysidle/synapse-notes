@@ -80,16 +80,18 @@ export async function providerFetch<T>(
   timeoutMs: number,
 ): Promise<T> {
   let response: Response;
+  let raw: string;
   try {
     response = await fetch(url, {
       ...init,
       signal: AbortSignal.timeout(timeoutMs),
     });
+    // The timeout also covers a body that stalls partway.
+    raw = await response.text();
   } catch (error) {
     throw new ProviderError(provider, 0, errorMessage(error));
   }
 
-  const raw = await response.text();
   let data: unknown = null;
   try {
     data = raw ? JSON.parse(raw) : null;
@@ -103,6 +105,10 @@ export async function providerFetch<T>(
       response.status,
       providerErrorDetail(data).slice(0, 300),
     );
+  }
+  // Callers read fields off the reply, so it has to be an object.
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new ProviderError(provider, response.status, "unexpected reply");
   }
   return data as T;
 }
