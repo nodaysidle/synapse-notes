@@ -26,16 +26,16 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/nodaysidle/synapse-notes/releases/download/v0.5.1/synapse-notes-0.5.1-debug.apk"><strong>Download v0.5.1 debug APK</strong></a>
+  <a href="https://github.com/nodaysidle/synapse-notes/releases/download/v0.5.2/synapse-notes-0.5.2-debug.apk"><strong>Download v0.5.2 debug APK</strong></a>
   ·
-  <a href="https://github.com/nodaysidle/synapse-notes/releases/tag/v0.5.1">v0.5.1 release</a>
+  <a href="https://github.com/nodaysidle/synapse-notes/releases/tag/v0.5.2">v0.5.2 release</a>
   ·
   <a href="https://github.com/nodaysidle/synapse-notes/releases">All releases</a>
 </p>
 
 <p align="center">
   <img alt="Android" src="https://img.shields.io/badge/Android-24%2B-AED1A4?style=flat-square&logo=android&logoColor=15372C">
-  <img alt="Version" src="https://img.shields.io/badge/v0.5.1-debug-6B6B80?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/v0.5.2-debug-6B6B80?style=flat-square">
   <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black">
   <img alt="Supabase" src="https://img.shields.io/badge/Backend-Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white">
   <img alt="License" src="https://img.shields.io/badge/License-MIT-F0F0F5?style=flat-square">
@@ -104,19 +104,19 @@ Overrides are listed in [`supabase/.env.example`](supabase/.env.example). Keep e
 
 ## Install the APK
 
-1. Download [`synapse-notes-0.5.1-debug.apk`](https://github.com/nodaysidle/synapse-notes/releases/download/v0.5.1/synapse-notes-0.5.1-debug.apk) from the [v0.5.1 release](https://github.com/nodaysidle/synapse-notes/releases/tag/v0.5.1).
+1. Download [`synapse-notes-0.5.2-debug.apk`](https://github.com/nodaysidle/synapse-notes/releases/download/v0.5.2/synapse-notes-0.5.2-debug.apk) from the [v0.5.2 release](https://github.com/nodaysidle/synapse-notes/releases/tag/v0.5.2).
 2. Sideload it on Android 7.0 (API 24) or newer. Allow installs from unknown sources for your file manager or browser.
 
 It is a debug-signed build for testing, not a Play Store release.
 
-Verify the download ([SHA-256 checksum](https://github.com/nodaysidle/synapse-notes/releases/download/v0.5.1/synapse-notes-0.5.1-debug.apk.sha256)):
+Verify the download ([SHA-256 checksum](https://github.com/nodaysidle/synapse-notes/releases/download/v0.5.2/synapse-notes-0.5.2-debug.apk.sha256)):
 
 | Asset | SHA-256 |
 |---|---|
-| `synapse-notes-0.5.1-debug.apk` | `9262f105f5ac260fbc05a24ec0a78c2fa78088f8ea29bac548d0127f3939a603` |
+| `synapse-notes-0.5.2-debug.apk` | `a556b5b50398f79ac27b8b97d92f40be8a5cd5cdcf372fd8d01a875435843b51` |
 
 ```bash
-sha256sum -c synapse-notes-0.5.1-debug.apk.sha256
+sha256sum -c synapse-notes-0.5.2-debug.apk.sha256
 ```
 
 **Upgrading.** Android installs this over an existing copy only if both were signed with the same debug key. The v0.4.5 APK attached to its GitHub release was signed with a different key, so over that copy the install is refused. Do not uninstall to get around it: the app signs in anonymously, so a fresh install is a new, empty notebook and the old notes can no longer be reached.
