@@ -1,4 +1,5 @@
 import { PointerEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useSession } from '../contexts/SessionContext'
 import { keepTake } from '../lib/capture'
 import { hapticDiscard, hapticDone, hapticStart, hapticTick } from '../lib/haptics'
@@ -7,11 +8,11 @@ import { pushModal } from '../lib/modalStack'
 import { Recorder, RecorderError } from '../lib/recorder'
 import { onRecordingRequested } from '../lib/recordRequest'
 import { formatClock } from '../utils/formatting'
-import { NMark, StopIcon } from './icons'
+import { MicIcon, StopIcon } from './icons'
 import { Button, useSnackbar } from './ui'
 
 /**
- * The record button. One gesture makes a note: hold, talk, release.
+ * The omnipresent record disc. One gesture makes a note: hold, talk, release.
  *
  *   hold and release     saves the note
  *   hold, slide up       discards it
@@ -46,7 +47,13 @@ function startFailure(error: unknown): string {
   return 'Recording could not start. Try again.'
 }
 
-export default function CaptureDock({ visible }: { visible: boolean }) {
+interface CaptureDockProps {
+  visible?: boolean
+  /** Rendered inline inside ThumbDeck when true. */
+  inline?: boolean
+}
+
+export default function CaptureDock({ visible = true, inline = true }: CaptureDockProps) {
   const owner = useSession()
   const { show } = useSnackbar()
   const [phase, setPhase] = useState<Phase>('idle')
@@ -108,8 +115,6 @@ export default function CaptureDock({ visible }: { visible: boolean }) {
 
   const begin = useCallback(async () => {
     if (phaseRef.current !== 'idle' || !recorder.current) return
-    // The button's place is the top of the home screen; the recording card opens there.
-    window.scrollTo(0, 0)
     go('starting')
     const attempt = ++startAttempts.current
     setCancelArmed(false)
@@ -309,74 +314,83 @@ export default function CaptureDock({ visible }: { visible: boolean }) {
 
   let status = 'Getting the microphone…'
   if (phase === 'holding') status = cancelArmed ? 'Release to discard' : 'Release to save · slide up to discard'
-  if (phase === 'locked') status = 'Tap the button to save'
+  if (phase === 'locked') status = 'Tap the disc to save'
   if (phase === 'saving') status = 'Saving…'
+
+  const overlay =
+    phase !== 'idle'
+      ? createPortal(
+          <>
+            <div className="recording-scrim" aria-hidden="true" />
+            <section className="recording-panel polaroid-card" aria-label="Recording">
+              <div className="mx-auto max-w-md">
+                <div className="flex items-center justify-between">
+                  <p className="flex items-center gap-2 text-sm font-semibold text-md3-on-surface">
+                    <span
+                      className={`h-2.5 w-2.5 rounded-full ${recording ? 'animate-pulse bg-md3-accent' : 'bg-md3-outline'}`}
+                      aria-hidden="true"
+                    />
+                    {recording ? 'Recording' : phase === 'saving' ? 'Saving' : 'Starting'}
+                  </p>
+                  <p className="font-display text-3xl font-semibold tabular-nums text-md3-on-surface" aria-live="off">
+                    {formatClock(elapsedMs / 1000)}
+                  </p>
+                </div>
+
+                <div className="mt-3 rounded-md3-md bg-md3-surface-container-lowest/70 px-3 py-2">
+                  <canvas ref={canvasRef} className="h-12 w-full" aria-hidden="true" />
+                </div>
+
+                <div className="mt-3 flex min-h-[44px] items-center justify-between gap-3">
+                  <p role="status" className={`text-sm ${cancelArmed ? 'font-semibold text-md3-error' : 'text-soft'}`}>
+                    {status}
+                  </p>
+                  {phase === 'starting' && (
+                    <Button size="sm" variant="ghost" onClick={cancelStart} className="shrink-0 text-soft">
+                      Cancel
+                    </Button>
+                  )}
+                  {phase === 'locked' && (
+                    <Button
+                      size="sm"
+                      variant={discardArmed ? 'destructive' : 'ghost'}
+                      onClick={() => (discardArmed ? void finish(false) : setDiscardArmed(true))}
+                      className={discardArmed ? 'shrink-0' : 'shrink-0 text-md3-error active:bg-md3-error/10'}
+                    >
+                      {discardArmed ? 'Tap again to discard' : 'Discard'}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </section>
+          </>,
+          document.body,
+        )
+      : null
+
+  const disc = (
+    <button
+      type="button"
+      className="dock-mic"
+      data-state={phase}
+      data-cancel={cancelArmed}
+      aria-label={label}
+      disabled={phase === 'saving'}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
+      onClick={handleClick}
+      onContextMenu={(event) => event.preventDefault()}
+    >
+      {phase === 'locked' ? <StopIcon className="h-6 w-6" /> : <MicIcon className="h-6 w-6" />}
+    </button>
+  )
 
   return (
     <>
-      {phase !== 'idle' && (
-        <>
-          <div className="recording-scrim" aria-hidden="true" />
-          <section className="recording-panel" aria-label="Recording">
-            <div className="mx-auto max-w-md">
-              <div className="flex items-center justify-between">
-                <p className="flex items-center gap-2 text-sm font-semibold text-md3-on-surface">
-                  <span
-                    className={`h-2.5 w-2.5 rounded-full ${recording ? 'animate-pulse bg-md3-error' : 'bg-md3-outline'}`}
-                    aria-hidden="true"
-                  />
-                  {recording ? 'Recording' : phase === 'saving' ? 'Saving' : 'Starting'}
-                </p>
-                <p className="text-3xl font-semibold tabular-nums text-md3-on-surface" aria-live="off">
-                  {formatClock(elapsedMs / 1000)}
-                </p>
-              </div>
-
-              <canvas ref={canvasRef} className="mt-4 h-14 w-full" aria-hidden="true" />
-
-              <div className="mt-3 flex min-h-[48px] items-center justify-between gap-3">
-                <p role="status" className={`text-sm ${cancelArmed ? 'font-semibold text-md3-error' : 'text-soft'}`}>
-                  {status}
-                </p>
-                {phase === 'starting' && (
-                  <Button size="sm" variant="ghost" onClick={cancelStart} className="shrink-0 text-soft">
-                    Cancel
-                  </Button>
-                )}
-                {phase === 'locked' && (
-                  <Button
-                    size="sm"
-                    variant={discardArmed ? 'destructive' : 'ghost'}
-                    onClick={() => (discardArmed ? void finish(false) : setDiscardArmed(true))}
-                    className={discardArmed ? 'shrink-0' : 'shrink-0 text-md3-error active:bg-md3-error/10'}
-                  >
-                    {discardArmed ? 'Tap again to discard' : 'Discard'}
-                  </Button>
-                )}
-              </div>
-            </div>
-          </section>
-        </>
-      )}
-
-      <div className="dock" data-recording={phase !== 'idle'}>
-        <button
-          type="button"
-          className="dock-mic"
-          data-state={phase}
-          data-cancel={cancelArmed}
-          aria-label={label}
-          disabled={phase === 'saving'}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerCancel}
-          onClick={handleClick}
-          onContextMenu={(event) => event.preventDefault()}
-        >
-          {phase === 'locked' ? <StopIcon className="h-8 w-8" /> : <NMark />}
-        </button>
-      </div>
+      {overlay}
+      {inline ? disc : <div className="dock-standalone">{disc}</div>}
     </>
   )
 }

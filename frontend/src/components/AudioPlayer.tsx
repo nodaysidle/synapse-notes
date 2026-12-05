@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { hapticSelect } from '../lib/haptics';
 import { formatClock } from '../utils/formatting';
 
 interface AudioPlayerProps {
@@ -34,6 +35,7 @@ export default function AudioPlayer({ audioUrl, duration }: AudioPlayerProps) {
     };
 
     const handleSpeedChange = (speed: number) => {
+        hapticSelect();
         setPlaybackSpeed(speed);
         if (audioRef.current) {
             audioRef.current.playbackRate = speed;
@@ -58,7 +60,7 @@ export default function AudioPlayer({ audioUrl, duration }: AudioPlayerProps) {
     }, [audioUrl, duration]);
 
     return (
-        <div className="card p-4">
+        <div className="card p-3.5">
             <audio
                 ref={audioRef}
                 src={audioUrl}
@@ -104,34 +106,36 @@ export default function AudioPlayer({ audioUrl, duration }: AudioPlayerProps) {
                         step="0.1"
                         value={Math.min(currentTime, totalDuration || 0)}
                         onChange={handleSeek}
-                        className="seek h-12 w-full"
+                        className="seek h-10 w-full touch-pan-y"
                         aria-label="Recording position"
                     />
-                    <div className="-mt-2 flex justify-between text-xs tabular-nums text-md3-on-surface-variant">
+                    <div className="-mt-1 flex justify-between text-[11px] font-medium tabular-nums text-md3-on-surface-variant">
                         <span>{formatClock(currentTime)}</span>
                         <span>{formatClock(totalDuration)}</span>
                     </div>
                 </div>
             </div>
 
-            <div className="mt-2 flex items-center gap-1 border-t border-md3-outline-variant/70 pt-2" role="group" aria-label="Playback speed">
-                <span className="mr-1 text-xs text-md3-on-surface-variant">Speed</span>
-                {SPEEDS.map((speed) => (
-                    <button
-                        key={speed}
-                        type="button"
-                        onClick={() => handleSpeedChange(speed)}
-                        aria-pressed={playbackSpeed === speed}
-                        aria-label={`${speed}x speed`}
-                        className={`min-h-[48px] min-w-[48px] rounded-full px-2 text-sm font-semibold transition-colors ${
-                            playbackSpeed === speed
-                                ? 'bg-md3-primary-container text-md3-on-primary-container'
-                                : 'text-md3-on-surface-variant active:bg-md3-on-surface/10'
-                        }`}
-                    >
-                        {speed}x
-                    </button>
-                ))}
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-md3-outline-variant/60 pt-2.5" role="group" aria-label="Playback speed">
+                <span className="text-xs font-medium text-md3-on-surface-variant">Speed</span>
+                <div className="flex flex-wrap items-center gap-1">
+                    {SPEEDS.map((speed) => (
+                        <button
+                            key={speed}
+                            type="button"
+                            onClick={() => handleSpeedChange(speed)}
+                            aria-pressed={playbackSpeed === speed}
+                            aria-label={`${speed}x speed`}
+                            className={`min-h-[40px] min-w-[44px] rounded-full px-2.5 text-xs font-semibold tabular-nums transition-colors ${
+                                playbackSpeed === speed
+                                    ? 'bg-md3-primary-container text-md3-on-primary-container'
+                                    : 'text-md3-on-surface-variant active:bg-md3-on-surface/10'
+                            }`}
+                        >
+                            {speed}x
+                        </button>
+                    ))}
+                </div>
             </div>
         </div>
     );

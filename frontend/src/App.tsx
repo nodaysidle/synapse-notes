@@ -6,11 +6,11 @@ import { NotesProvider } from './contexts/NotesContext'
 import { SessionProvider, useSessionState } from './contexts/SessionContext'
 import { useAndroidBackButton, useRecordShortcut } from './hooks/useAndroidShell'
 import { startUploadQueueSync } from './lib/syncUploads'
-import Ask from './pages/Ask'
 import Gallery from './pages/Gallery'
 import NoteDetail from './pages/NoteDetail'
 import { ThreadDetail, Threads } from './pages/Threads'
 import Timeline from './pages/Timeline'
+import Todos from './pages/Todos'
 
 /** Holds the app back until this device has its session and notebook. */
 function WhenReady({ children }: { children: ReactNode }) {
@@ -49,10 +49,11 @@ function Screens() {
       <Route element={<Layout />}>
         <Route index element={<Timeline />} />
         <Route path="notes/:id" element={<NoteDetail />} />
-        <Route path="ask" element={<Ask />} />
+        <Route path="ask" element={<Navigate to="/" replace />} />
         <Route path="threads" element={<Threads />} />
         <Route path="threads/:tag" element={<ThreadDetail />} />
         <Route path="gallery" element={<Gallery />} />
+        <Route path="todos" element={<Todos />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

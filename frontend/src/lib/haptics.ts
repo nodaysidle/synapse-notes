@@ -15,3 +15,5 @@ export const hapticDone = () => impact(ImpactStyle.Light)
 export const hapticTick = () => impact(ImpactStyle.Light)
 /** A recording was thrown away. */
 export const hapticDiscard = () => impact(ImpactStyle.Heavy)
+/** Light confirmation for lens switches, sheet opens, and quick saves. */
+export const hapticSelect = () => impact(ImpactStyle.Light)

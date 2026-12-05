@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { CloseIcon, SearchIcon } from '../components/icons'
+import { RefreshIcon } from '../components/icons'
+import { useDeskShell } from '../components/Layout'
 import { NoteCard } from '../components/NoteCard'
-import { Steps } from '../components/StageProgress'
+import { DevelopingPolaroidCard, PendingPolaroidCard } from '../components/PolaroidCard'
 import { Button, Spinner, useSnackbar } from '../components/ui'
-import { useNotes, withoutCard } from '../contexts/NotesContext'
+import { isInProgress, useNotes, withoutCard } from '../contexts/NotesContext'
 import { type NoteMatch, searchByMeaning, startProcessing } from '../lib/api'
 import type { Note } from '../lib/database.types'
+import { hapticSelect } from '../lib/haptics'
 import { activeUploadId, listPendingUploads, type PendingUpload, subscribeQueue } from '../lib/uploadQueue'
 import { formatDay } from '../utils/formatting'
 
@@ -47,22 +49,6 @@ function usePendingUploads(): { items: PendingUpload[]; active: string | null } 
   return useMemo(() => JSON.parse(snapshot) as { items: PendingUpload[]; active: string | null }, [snapshot])
 }
 
-/** A recording that has not reached the server yet. */
-function PendingUploadCard({ uploading }: { uploading: boolean }) {
-  const status = uploading ? 'Uploading…' : 'Saved on this phone'
-  return (
-    <div className="card p-3.5">
-      <p className="font-display text-lg font-semibold leading-snug text-md3-on-surface">{status}</p>
-      <div className="mt-2.5">
-        <Steps current={-1} label={status} labelHidden />
-      </div>
-      {!uploading && (
-        <p className="text-soft mt-2 text-xs leading-snug">It uploads by itself when it can. Nothing is lost.</p>
-      )}
-    </div>
-  )
-}
-
 function useMeaningSearch(query: string): { matches: NoteMatch[]; searching: boolean } {
   const [matches, setMatches] = useState<NoteMatch[]>([])
   const [searching, setSearching] = useState(false)
@@ -93,12 +79,13 @@ function useMeaningSearch(query: string): { matches: NoteMatch[]; searching: boo
 
 export default function Timeline() {
   const { notes, status, reload } = useNotes()
+  const { searchQuery, openAsk } = useDeskShell()
   const pending = usePendingUploads()
   const { show } = useSnackbar()
-  const [query, setQuery] = useState('')
   const [upgrading, setUpgrading] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
 
-  const trimmed = query.trim()
+  const trimmed = searchQuery.trim()
   const { matches, searching } = useMeaningSearch(trimmed)
 
   const wordMatches = useMemo(() => {
@@ -117,8 +104,18 @@ export default function Timeline() {
   }, [matches, notes, wordMatches])
 
   const older = useMemo(() => withoutCard(notes), [notes])
-  const groups = useMemo(() => groupByDay(notes), [notes])
-  const newestId = notes[0]?.id
+  const inProgressNotes = useMemo(() => notes.filter(isInProgress), [notes])
+  const settledNotes = useMemo(() => notes.filter((note) => !isInProgress(note)), [notes])
+  const groups = useMemo(() => groupByDay(settledNotes), [settledNotes])
+  const newestSettledId = settledNotes[0]?.id
+  const hasPolaroids = pending.items.length > 0 || inProgressNotes.length > 0
+
+  const handleRefresh = () => {
+    hapticSelect()
+    setRefreshing(true)
+    reload()
+    window.setTimeout(() => setRefreshing(false), 650)
+  }
 
   const upgradeOlder = async () => {
     setUpgrading(true)
@@ -134,37 +131,20 @@ export default function Timeline() {
     if (failed > 0) show(`${failed === 1 ? '1 note' : `${failed} notes`} could not be started. Check your connection and try again.`)
   }
 
-
   return (
     <div className="screen">
-      <header className="masthead">
-        <h1 className="wordmark">
+      <header className="flex items-center justify-between pb-4 pt-1">
+        <h1 className="wordmark text-[1.625rem] leading-tight">
           Synapse <em>Notes</em>
         </h1>
-        {notes.length > 0 && (
-          <label className="relative mt-6 block">
-            <span className="sr-only">Search your notes</span>
-            <SearchIcon className="text-faint pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2" />
-            <input
-              type="search"
-              inputMode="search"
-              enterKeyHint="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              className="field !pl-12 !pr-12 [&::-webkit-search-cancel-button]:hidden"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                aria-label="Clear search"
-                className="icon-button absolute right-0.5 top-1/2 -translate-y-1/2"
-              >
-                <CloseIcon className="h-5 w-5" />
-              </button>
-            )}
-          </label>
-        )}
+        <button
+          type="button"
+          onClick={handleRefresh}
+          aria-label="Refresh notes"
+          className="icon-button -mr-2"
+        >
+          <RefreshIcon className={`h-5 w-5 ${refreshing ? 'animate-spin' : ''}`} />
+        </button>
       </header>
 
       {status === 'loading' && notes.length === 0 && (
@@ -206,7 +186,20 @@ export default function Timeline() {
           )}
 
           {!searching && wordMatches.length === 0 && related.length === 0 && (
-            <p className="text-soft py-10 text-center text-sm">Nothing in your notes matches “{trimmed}”.</p>
+            <div className="py-10 text-center">
+              <p className="text-soft text-sm">Nothing in your notes matches “{trimmed}”.</p>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="mt-4"
+                onClick={() => {
+                  hapticSelect()
+                  openAsk(trimmed)
+                }}
+              >
+                Ask your notes instead
+              </Button>
+            </div>
           )}
         </div>
       ) : (
@@ -226,19 +219,32 @@ export default function Timeline() {
           )}
 
           {pending.items.map((item) => (
-            <PendingUploadCard key={item.id} uploading={pending.active === item.id} />
+            <PendingPolaroidCard key={item.id} upload={item} uploading={pending.active === item.id} />
+          ))}
+
+          {inProgressNotes.map((note) => (
+            <DevelopingPolaroidCard key={note.id} note={note} />
           ))}
 
           {groups.map((group) => (
-            <section key={group.day} className="pt-3">
+            <section key={group.day} className="pt-2">
               <h2 className="eyebrow mb-2">{group.day}</h2>
               <div className="space-y-3">
                 {group.notes.map((note) => (
-                  <NoteCard key={note.id} note={note} hero={note.id === newestId} />
+                  <NoteCard key={note.id} note={note} hero={!hasPolaroids && note.id === newestSettledId} />
                 ))}
               </div>
             </section>
           ))}
+
+          {status === 'ready' && notes.length === 0 && pending.items.length === 0 && (
+            <div className="empty-state">
+              <p className="headline">Your desk is clear</p>
+              <p className="text-soft mt-3 max-w-[19rem] text-base leading-relaxed">
+                Hold the mic below to capture a thought, tap it for hands-free recording, or type a quick note in the bar.
+              </p>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -1,9 +1,10 @@
 import { KeyboardEvent, ReactNode, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { hapticSelect } from '../../lib/haptics'
 import { pushModal } from '../../lib/modalStack'
 import { Button } from './Button'
 
-interface DialogProps {
+export interface DialogProps {
   open: boolean
   onClose: () => void
   title: string
@@ -32,12 +33,16 @@ export function Dialog({
 
   useEffect(() => {
     if (!open) return
+    hapticSelect()
     const previous = document.activeElement as HTMLElement | null
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     const selector = destructive ? '[data-dialog-cancel]' : '[data-dialog-confirm]'
     containerRef.current?.querySelector<HTMLElement>(selector)?.focus()
     const pop = pushModal(() => onCloseRef.current())
     return () => {
       pop()
+      document.body.style.overflow = previousOverflow
       previous?.focus()
     }
   }, [open, destructive])
@@ -66,7 +71,7 @@ export function Dialog({
 
   return createPortal(
     <div className="fixed inset-0 z-[300] flex items-center justify-center p-6">
-      <div className="absolute inset-0 bg-black/60" aria-hidden="true" onClick={onClose} />
+      <div className="dialog-scrim absolute inset-0 bg-black/60" aria-hidden="true" onClick={onClose} />
       <div
         ref={containerRef}
         role={destructive ? 'alertdialog' : 'dialog'}
@@ -74,7 +79,7 @@ export function Dialog({
         aria-labelledby="dialog-title"
         aria-describedby="dialog-content"
         onKeyDown={handleKeyDown}
-        className="relative w-full max-w-sm rounded-md3-xl bg-md3-surface-container-high p-6 shadow-elevation-3"
+        className="dialog-panel relative w-full max-w-sm rounded-md3-xl border border-md3-outline-variant bg-md3-surface-container-high p-6 shadow-elevation-3"
       >
         <h2 id="dialog-title" className="font-display text-[1.375rem] font-semibold leading-7 text-md3-on-surface">
           {title}

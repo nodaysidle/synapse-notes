@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BackIcon } from '../components/icons'
+import { useDeskShell } from '../components/Layout'
 import { NoteCard } from '../components/NoteCard'
 import { Button, Spinner } from '../components/ui'
 import { useNotes, withoutCard } from '../contexts/NotesContext'
 import { useGoBack } from '../hooks/useGoBack'
 import type { Note } from '../lib/database.types'
+import { hapticSelect } from '../lib/haptics'
 import { formatDay } from '../utils/formatting'
 
 /** The route segment for notes that belong to no thread. */
@@ -46,7 +48,7 @@ function ThreadTile({ tag, notes }: Thread) {
     if (url) setBroken((seen) => new Set(seen).add(url))
   }
   return (
-    <Link to={`/threads/${encodeURIComponent(tag)}`} className="card">
+    <Link to={`/threads/${encodeURIComponent(tag)}`} onClick={() => hapticSelect()} className="card">
       {/* One picture fills the tile; with more, the newest leads and the rest stack beside it. */}
       <div className="picture flex aspect-[4/3] w-full gap-px">
         {covers.slice(0, 1).map((note) => (
@@ -88,8 +90,19 @@ function ThreadTile({ tag, notes }: Thread) {
 
 export function Threads() {
   const { notes, status, reload } = useNotes()
+  const { searchQuery } = useDeskShell()
   const { threads, loose } = useMemo(() => buildThreads(notes), [notes])
   const older = withoutCard(notes).length
+
+  const trimmed = searchQuery.trim().toLowerCase()
+  const visibleThreads = useMemo(() => {
+    if (!trimmed) return threads
+    return threads.filter(
+      (thread) =>
+        thread.tag.toLowerCase().includes(trimmed) ||
+        thread.notes.some((note) => note.title.toLowerCase().includes(trimmed)),
+    )
+  }, [threads, trimmed])
 
   return (
     <div className="screen">
@@ -114,19 +127,21 @@ export function Threads() {
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        {threads.map((thread) => (
+        {visibleThreads.map((thread) => (
           <ThreadTile key={thread.tag} {...thread} />
         ))}
-        {loose.length > 0 && threads.length > 0 && <ThreadTile tag={LOOSE} notes={loose} />}
+        {!trimmed && loose.length > 0 && threads.length > 0 && <ThreadTile tag={LOOSE} notes={loose} />}
       </div>
 
-      {status === 'ready' && threads.length === 0 && (
+      {status === 'ready' && visibleThreads.length === 0 && (
         <div className="empty-state">
-          <p className="headline">No threads yet</p>
+          <p className="headline">{trimmed ? 'No matching threads' : 'No threads yet'}</p>
           <p className="text-soft mt-3 max-w-[19rem] text-base leading-relaxed">
-            {older > 0
-              ? 'Your older notes have no tags. Upgrade them from the Timeline and they will gather here.'
-              : 'Each note gets a few tags when it is written up. Notes that share a tag gather here.'}
+            {trimmed
+              ? `Nothing in your threads matches “${searchQuery.trim()}”.`
+              : older > 0
+                ? 'Your older notes have no tags. Upgrade them from Notes and they will gather here.'
+                : 'Each note gets a few tags when it is written up. Notes that share a tag gather here.'}
           </p>
         </div>
       )}

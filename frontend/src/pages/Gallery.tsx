@@ -1,31 +1,45 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { DownloadIcon } from '../components/icons'
+import { useDeskShell } from '../components/Layout'
 import { displayTitle, Picture } from '../components/NoteCard'
 import { Button, buttonClasses, Sheet, Spinner, useSnackbar } from '../components/ui'
 import { useNotes } from '../contexts/NotesContext'
 import type { Note } from '../lib/database.types'
+import { hapticSelect } from '../lib/haptics'
 import { formatDay, formatMoment } from '../utils/formatting'
 import { saveImageToDevice } from '../utils/saveImageToDevice'
 
 /** Every picture painted for a note, newest first. Tap one to see it large and save it. */
 export default function Gallery() {
   const { notes, status, reload } = useNotes()
+  const { searchQuery } = useDeskShell()
   const { show } = useSnackbar()
   const [openId, setOpenId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   // Addresses that failed to load, so a dead picture leaves no empty tile.
   const [broken, setBroken] = useState<ReadonlySet<string>>(new Set())
 
+  const trimmed = searchQuery.trim().toLowerCase()
   const pictured = useMemo(
-    () => notes.filter((note) => note.image_url && !broken.has(note.image_url)),
-    [notes, broken],
+    () =>
+      notes.filter((note) => {
+        if (!note.image_url || broken.has(note.image_url)) return false
+        if (!trimmed) return true
+        return (
+          note.title.toLowerCase().includes(trimmed) ||
+          (note.summary?.toLowerCase().includes(trimmed) ?? false) ||
+          note.tags.some((tag) => tag.toLowerCase().includes(trimmed))
+        )
+      }),
+    [notes, broken, trimmed],
   )
   // Looked up by id, so the sheet closes by itself if the note is deleted.
   const open = pictured.find((note) => note.id === openId)
 
   const save = async (note: Note) => {
     if (!note.image_url) return
+    hapticSelect()
     setSaving(true)
     try {
       show(await saveImageToDevice(note.image_url, displayTitle(note)))
@@ -69,7 +83,10 @@ export default function Gallery() {
           <button
             key={note.id}
             type="button"
-            onClick={() => setOpenId(note.id)}
+            onClick={() => {
+              hapticSelect()
+              setOpenId(note.id)
+            }}
             aria-label={`${displayTitle(note)}, ${formatDay(note.created_at)}`}
             className={`picture rounded-md3-md transition-transform duration-150 active:scale-[0.985] ${
               index === 0 ? 'col-span-2 aspect-[3/2]' : 'aspect-square'
@@ -88,10 +105,11 @@ export default function Gallery() {
 
       {status === 'ready' && pictured.length === 0 && (
         <div className="empty-state">
-          <p className="headline">No pictures yet</p>
+          <p className="headline">{trimmed ? 'No matching pictures' : 'No pictures yet'}</p>
           <p className="text-soft mt-3 max-w-[19rem] text-base leading-relaxed">
-            Each note gets a picture when it is written up. They gather here, and you can save any of them to your
-            phone.
+            {trimmed
+              ? `Nothing in your gallery matches “${searchQuery.trim()}”.`
+              : 'Each note gets a picture when it is written up. They gather here, and you can save any of them to your phone.'}
           </p>
         </div>
       )}

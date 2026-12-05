@@ -98,3 +98,22 @@ export const TrashIcon = outline(<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 
 export const TodoIcon = outline(<circle cx="12" cy="12" r="7.5" />)
 export const SendIcon = outline(<path d="M12 19V5m0 0l-6 6m6-6l6 6" />)
 export const ChevronIcon = outline(<path d="M9 6l6 6-6 6" />)
+export const MicIcon = outline(
+  <>
+    <rect x="9" y="3.5" width="6" height="10.5" rx="3" />
+    <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7" />
+  </>,
+)
+export const CheckIcon = outline(<path d="M5 12.5l4.5 4.5L19 7.5" />)
+export const RefreshIcon = outline(
+  <>
+    <path d="M20 12a8 8 0 1 1-2.3-5.6L20 8.5" />
+    <path d="M20 4v4.5h-4.5" />
+  </>,
+)
+export const NotePlusIcon = outline(
+  <>
+    <path d="M14 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V11" />
+    <path d="M17.5 3.5v6M14.5 6.5h6" />
+  </>,
+)

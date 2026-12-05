@@ -6,16 +6,16 @@ import {
   DownloadIcon,
   EditIcon,
   ImageIcon,
-  MoreIcon,
   TodoIcon,
   TrashIcon,
 } from '../components/icons'
 import { displayTitle, NoteRow, Picture } from '../components/NoteCard'
 import { StageProgress } from '../components/StageProgress'
-import { Button, Dialog, Sheet, Spinner, useSnackbar } from '../components/ui'
+import { Button, Dialog, Spinner, useSnackbar } from '../components/ui'
 import { isInProgress, retryMode, useNotes } from '../contexts/NotesContext'
 import { deleteNote, findConnections, type NoteMatch, startProcessing } from '../lib/api'
 import type { Note } from '../lib/database.types'
+import { hapticSelect } from '../lib/haptics'
 import { supabase } from '../lib/supabase'
 import { useGoBack } from '../hooks/useGoBack'
 import { formatLength, formatMoment } from '../utils/formatting'
@@ -76,6 +76,7 @@ function Editor({ note, onDone }: { note: Note; onDone: () => void }) {
   const [saving, setSaving] = useState(false)
 
   const save = async () => {
+    hapticSelect()
     const nextTitle = title.trim() || displayTitle(note)
     const nextText = text.trim()
     setSaving(true)
@@ -129,7 +130,6 @@ export default function NoteDetail() {
   const { show } = useSnackbar()
   const note = notes.find((candidate) => candidate.id === id)
 
-  const [menuOpen, setMenuOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -149,7 +149,6 @@ export default function NoteDetail() {
   useEffect(() => {
     setEditing(false)
     setExpanded(false)
-    setMenuOpen(false)
     setConfirmDelete(false)
     setDeleting(false)
     window.scrollTo(0, 0)
@@ -192,7 +191,6 @@ export default function NoteDetail() {
   const length = formatLength(note.duration)
 
   const run = async (action: () => Promise<void>, failure: string) => {
-    setMenuOpen(false)
     setBusy(true)
     try {
       await action()
@@ -232,22 +230,12 @@ export default function NoteDetail() {
     }, 'This note could not be deleted. Try again.')
 
   return (
-    <div className="screen">
+    <div className="screen !pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))]">
       <div className="top-bar">
         <button type="button" onClick={goBack} className="icon-button" aria-label="Back">
           <BackIcon />
         </button>
-        {!editing && (
-          <button
-            type="button"
-            onClick={() => setMenuOpen(true)}
-            disabled={busy}
-            className="icon-button"
-            aria-label="Note options"
-          >
-            {busy ? <Spinner size="sm" label="Working" /> : <MoreIcon />}
-          </button>
-        )}
+        {busy && <Spinner size="sm" label="Working" />}
       </div>
 
       {editing ? (
@@ -264,7 +252,7 @@ export default function NoteDetail() {
             </p>
 
             {note.tags.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-3 flex flex-wrap gap-x-2 gap-y-3">
                 {note.tags.map((tag) => (
                   <Link key={tag} to={`/threads/${encodeURIComponent(tag)}`} className="chip-button">
                     {tag}
@@ -343,39 +331,60 @@ export default function NoteDetail() {
         </>
       )}
 
-      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} label="Note options">
-        <button
-          type="button"
-          className="sheet-action"
-          onClick={() => {
-            setMenuOpen(false)
-            setEditing(true)
-          }}
-        >
-          <EditIcon /> Edit title and text
-        </button>
-        {text && !working && (
-          <button type="button" className="sheet-action" onClick={repaint}>
-            <ImageIcon /> Paint a new picture
-          </button>
-        )}
-        {note.image_url && (
-          <button type="button" className="sheet-action" onClick={savePicture}>
-            <DownloadIcon /> Save picture to phone
-          </button>
-        )}
-        <button
-          type="button"
-          className="sheet-action"
-          data-tone="danger"
-          onClick={() => {
-            setMenuOpen(false)
-            setConfirmDelete(true)
-          }}
-        >
-          <TrashIcon /> Delete note
-        </button>
-      </Sheet>
+      {!editing && (
+        <nav className="detail-action-bar" aria-label="Note actions">
+          <div className="mx-auto grid w-full max-w-[34rem] grid-cols-4 items-center gap-1">
+            <button
+              type="button"
+              disabled={working || busy}
+              onClick={() => {
+                hapticSelect()
+                setEditing(true)
+              }}
+              className="flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-medium leading-none text-md3-on-surface transition-colors active:bg-md3-on-surface/10 disabled:opacity-40"
+            >
+              <EditIcon className="h-5 w-5" />
+              <span>Edit</span>
+            </button>
+            <button
+              type="button"
+              disabled={!text || working || busy}
+              onClick={() => {
+                hapticSelect()
+                void repaint()
+              }}
+              className="flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-medium leading-none text-md3-on-surface transition-colors active:bg-md3-on-surface/10 disabled:opacity-40"
+            >
+              <ImageIcon className="h-5 w-5" />
+              <span>Repaint</span>
+            </button>
+            <button
+              type="button"
+              disabled={!note.image_url || busy}
+              onClick={() => {
+                hapticSelect()
+                void savePicture()
+              }}
+              className="flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-medium leading-none text-md3-on-surface transition-colors active:bg-md3-on-surface/10 disabled:opacity-40"
+            >
+              <DownloadIcon className="h-5 w-5" />
+              <span>Save</span>
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                hapticSelect()
+                setConfirmDelete(true)
+              }}
+              className="flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-medium leading-none text-md3-error transition-colors active:bg-md3-error/15 disabled:opacity-40"
+            >
+              <TrashIcon className="h-5 w-5" />
+              <span>Delete</span>
+            </button>
+          </div>
+        </nav>
+      )}
 
       <Dialog
         open={confirmDelete}
