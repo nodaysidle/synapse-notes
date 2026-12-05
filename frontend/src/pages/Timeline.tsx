@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { CloudOffIcon, CloseIcon, SearchIcon } from '../components/icons'
+import { CloseIcon, SearchIcon } from '../components/icons'
 import { NoteCard } from '../components/NoteCard'
 import { Steps } from '../components/StageProgress'
 import { Button, Spinner, useSnackbar } from '../components/ui'
@@ -47,29 +47,18 @@ function usePendingUploads(): { items: PendingUpload[]; active: string | null } 
   return useMemo(() => JSON.parse(snapshot) as { items: PendingUpload[]; active: string | null }, [snapshot])
 }
 
-/**
- * A recording that has not reached the server yet. It is laid out like the note
- * card it becomes, so nothing jumps when the upload lands.
- */
+/** A recording that has not reached the server yet. */
 function PendingUploadCard({ uploading }: { uploading: boolean }) {
+  const status = uploading ? 'Uploading…' : 'Saved on this phone'
   return (
-    <div className="card flex gap-3.5 p-3.5">
-      <div
-        className={`picture flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center rounded-md3-sm text-md3-on-surface-variant ${
-          uploading ? 'picture-pending' : ''
-        }`}
-      >
-        {!uploading && <CloudOffIcon />}
+    <div className="card p-3.5">
+      <p className="font-display text-lg font-semibold leading-snug text-md3-on-surface">{status}</p>
+      <div className="mt-2.5">
+        <Steps current={-1} label={status} labelHidden />
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="font-display text-lg font-semibold leading-snug text-md3-on-surface">New note</p>
-        <div className="mt-2.5">
-          <Steps current={-1} label={uploading ? 'Uploading…' : 'Saved on this phone'} />
-        </div>
-        {!uploading && (
-          <p className="text-soft mt-1 text-xs leading-snug">It uploads by itself when it can. Nothing is lost.</p>
-        )}
-      </div>
+      {!uploading && (
+        <p className="text-soft mt-2 text-xs leading-snug">It uploads by itself when it can. Nothing is lost.</p>
+      )}
     </div>
   )
 }
@@ -162,7 +151,6 @@ export default function Timeline() {
               enterKeyHint="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search your notes"
               className="field !pl-12 !pr-12 [&::-webkit-search-cancel-button]:hidden"
             />
             {query && (

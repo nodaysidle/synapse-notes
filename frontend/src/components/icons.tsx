@@ -98,6 +98,3 @@ export const TrashIcon = outline(<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 
 export const TodoIcon = outline(<circle cx="12" cy="12" r="7.5" />)
 export const SendIcon = outline(<path d="M12 19V5m0 0l-6 6m6-6l6 6" />)
 export const ChevronIcon = outline(<path d="M9 6l6 6-6 6" />)
-export const CloudOffIcon = outline(
-  <path d="M4 4l16 16M9.5 6.2A6 6 0 0 1 18 10a4 4 0 0 1 2.3 7.3M16 18H7a4 4 0 0 1-1-7.9" />,
-)

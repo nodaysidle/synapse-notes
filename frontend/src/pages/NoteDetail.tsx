@@ -254,9 +254,7 @@ export default function NoteDetail() {
         <Editor note={note} onDone={() => setEditing(false)} />
       ) : (
         <>
-          {(note.image_url || working) && (
-            <Picture src={note.image_url} pending={working} className="mb-4 aspect-[3/2] w-full rounded-md3-md" />
-          )}
+          <Picture src={note.image_url} className="mb-4 aspect-[3/2] w-full rounded-md3-md" />
 
           <header className="screen-header">
             <h1 className="screen-title break-words">{displayTitle(note)}</h1>

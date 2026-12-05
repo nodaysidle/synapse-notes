@@ -1,8 +1,7 @@
-import { FormEvent, Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { FormEvent, Fragment, useEffect, useRef, useState } from 'react'
 import { SendIcon } from '../components/icons'
 import { NoteRow } from '../components/NoteCard'
 import { Button, Spinner } from '../components/ui'
-import { useNotes } from '../contexts/NotesContext'
 import type { AskSource } from '../lib/api'
 import { ask, clearExchanges, type Exchange, useExchanges } from '../lib/askStore'
 
@@ -88,21 +87,9 @@ function ExchangeView({ exchange }: { exchange: Exchange }) {
 }
 
 export default function Ask() {
-  const { notes } = useNotes()
   const exchanges = useExchanges()
   const [question, setQuestion] = useState('')
   const endRef = useRef<HTMLDivElement>(null)
-
-  const suggestions = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const note of notes) for (const tag of note.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1)
-    const topTag = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
-    return [
-      'What do I still need to do?',
-      'What was on my mind this week?',
-      ...(topTag ? [`What have I said about ${topTag}?`] : []),
-    ]
-  }, [notes])
 
   const latest = exchanges[exchanges.length - 1]
   useEffect(() => {
@@ -129,26 +116,7 @@ export default function Ask() {
       </header>
 
       {exchanges.length === 0 ? (
-        <div>
-          <p className="text-soft text-base leading-relaxed">
-            Ask anything about what you have recorded. The answer comes only from your notes and shows which ones.
-          </p>
-          {notes.length > 0 && (
-            <div className="mt-6 flex flex-col items-start gap-2.5">
-              {suggestions.map((suggestion) => (
-                <Button
-                  key={suggestion}
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => ask(suggestion)}
-                  className="py-2 text-left"
-                >
-                  {suggestion}
-                </Button>
-              ))}
-            </div>
-          )}
-        </div>
+        <p className="text-soft text-base leading-relaxed">Answers come only from your notes, and show which ones.</p>
       ) : (
         <div className="space-y-9">
           {exchanges.map((exchange) => (
@@ -165,7 +133,6 @@ export default function Ask() {
             <input
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
-              placeholder="Ask about your notes"
               enterKeyHint="send"
               maxLength={MAX_QUESTION}
               className="field !rounded-full"

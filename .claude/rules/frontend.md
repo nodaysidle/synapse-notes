@@ -13,6 +13,7 @@ paths:
 - Every tappable control is at least 48px in both directions.
 - Buttons come from `ui/Button`, or `buttonClasses()` on a link; do not style one by hand. Rufous is for the record button and the active tab only: a delete button uses `destructive`.
 - Tab screens open with `.screen-header`, sub-screens with `.top-bar`; loading is `.screen-loading`, an empty screen is `.empty-state`, a load failure is `.notice.notice-error` with "Try again".
+- No placeholders, anywhere: no `placeholder` attribute (label a field with a `sr-only` label), no sample or suggested content, no stand-in title, no empty box where a picture will be. Show a thing when it exists; until then say what is happening.
 - The phone's notebook is the owner's: never record or leave a test note in it. Test the pipeline against a throwaway notebook and the screens against the mock.
 - Tab links use `replace`. Back is handled in `src/hooks/useAndroidShell.ts`: close the top sheet or dialog, else go back, exit only from the Timeline.
 - Build the APK with JDK 21. Check its signing certificate against the installed app before calling it an in-place upgrade.

@@ -396,10 +396,6 @@
     color: var(--md-sys-color-on-surface);
   }
 
-  .field::placeholder {
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
   .field:focus {
     outline: none;
     border-color: var(--md-sys-color-primary);
@@ -464,18 +460,6 @@
 
   .picture img {
     @apply h-full w-full object-cover;
-  }
-
-  /* A picture that is still being made. */
-  .picture-pending {
-    background: linear-gradient(
-      110deg,
-      var(--md-sys-color-surface-container-high) 35%,
-      var(--md-sys-color-surface-container-highest) 50%,
-      var(--md-sys-color-surface-container-high) 65%
-    );
-    background-size: 220% 100%;
-    animation: shimmer 1.8s linear infinite;
   }
 
   .stage-step {
@@ -765,12 +749,6 @@
   100% {
     transform: scale(1.5);
     opacity: 0;
-  }
-}
-
-@keyframes shimmer {
-  to {
-    background-position: -220% 0;
   }
 }
 

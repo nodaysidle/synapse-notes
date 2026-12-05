@@ -5,34 +5,36 @@ import { startProcessing } from '../lib/api'
 import type { Note } from '../lib/database.types'
 import { formatDay, formatLength, formatMoment, formatTime } from '../utils/formatting'
 import { ChevronIcon, TodoIcon } from './icons'
-import { StageProgress } from './StageProgress'
+import { StageProgress, stageLabel } from './StageProgress'
 import { Button, useSnackbar } from './ui'
 
-/** What to call a note that has no generated title yet. */
-export function displayTitle(note: Pick<Note, 'title'> & { transcript?: string | null }): string {
-  if (note.title && note.title !== 'New note' && !note.title.startsWith('Note - ')) return note.title
-  const opening = note.transcript?.trim().split(/\s+/).slice(0, 7).join(' ')
-  return opening ? `${opening}…` : 'New note'
+type Titled = Pick<Note, 'title'> & { transcript?: string | null }
+
+function ownTitle(note: Titled): string | null {
+  return note.title && note.title !== 'New note' && !note.title.startsWith('Note - ') ? note.title : null
 }
 
-export function Picture({
-  src,
-  pending = false,
-  className,
-}: {
-  src: string | null
-  pending?: boolean
-  className: string
-}) {
+/** Whether the note has words of its own to show: a title, or at least its text. */
+export function hasWords(note: Titled): boolean {
+  return Boolean(ownTitle(note) || note.transcript?.trim())
+}
+
+/** What to call a note: its title, else its opening words, else what it is. */
+export function displayTitle(note: Titled): string {
+  const title = ownTitle(note)
+  if (title) return title
+  const opening = note.transcript?.trim().split(/\s+/).slice(0, 7).join(' ')
+  return opening ? `${opening}…` : 'Recording'
+}
+
+/** A note's picture. Draws nothing when there is no picture: never an empty box. */
+export function Picture({ src, className }: { src: string | null; className: string }) {
   // Remembered per address, so a new picture is tried even after one failed.
   const [brokenUrl, setBrokenUrl] = useState<string | null>(null)
-  const broken = brokenUrl === src
-  const waiting = pending && !src
+  if (!src || brokenUrl === src) return null
   return (
-    <div className={`picture ${waiting ? 'picture-pending' : ''} ${className}`}>
-      {src && !broken && (
-        <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBrokenUrl(src)} />
-      )}
+    <div className={`picture ${className}`}>
+      <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBrokenUrl(src)} />
     </div>
   )
 }
@@ -112,6 +114,8 @@ export function NoteCard({ note, hero = false, showDay = false }: NoteCardProps)
   const failed = note.embedding_status === 'failed'
   const gist = note.summary || note.transcript || note.content
   const showHero = hero && Boolean(note.image_url)
+  // Until a note has words of its own, its heading says what is happening to it.
+  const untitled = working && !hasWords(note)
 
   const retry = async () => {
     setRetrying(true)
@@ -128,20 +132,20 @@ export function NoteCard({ note, hero = false, showDay = false }: NoteCardProps)
   return (
     <article className="card">
       <Link to={`/notes/${note.id}`} className="block transition-colors duration-150 active:bg-md3-surface-container-high">
-        {showHero && <Picture src={note.image_url} pending={working} className="aspect-[3/2] w-full" />}
+        {showHero && <Picture src={note.image_url} className="aspect-[3/2] w-full" />}
         <div className="flex gap-3.5 p-3.5">
           {!showHero && (
-            <Picture src={note.image_url} pending={working} className="h-[4.5rem] w-[4.5rem] shrink-0 rounded-md3-sm" />
+            <Picture src={note.image_url} className="h-[4.5rem] w-[4.5rem] shrink-0 rounded-md3-sm" />
           )}
           <div className="min-w-0 flex-1">
             <h3
               className={`font-display clamp-2 font-semibold text-md3-on-surface ${showHero ? 'text-[1.375rem] leading-7' : 'text-lg leading-snug'}`}
             >
-              {displayTitle(note)}
+              {untitled ? `${stageLabel(note)}…` : displayTitle(note)}
             </h3>
             {working ? (
               <div className="mt-2.5">
-                <StageProgress note={note} />
+                <StageProgress note={note} labelHidden={untitled} />
               </div>
             ) : (
               <>
