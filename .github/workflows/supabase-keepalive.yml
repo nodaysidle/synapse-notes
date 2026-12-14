@@ -1,0 +1,40 @@
+# Keep the Supabase free-tier project awake by issuing a lightweight PostgREST
+# query every 3 days (Supabase pauses inactive free projects after 7 days).
+name: Supabase keepalive
+
+on:
+  schedule:
+    - cron: '17 9 */3 * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase PostgREST
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          missing=""
+          if [ -z "$SUPABASE_URL" ]; then
+            missing="SUPABASE_URL"
+          fi
+          if [ -z "$SUPABASE_ANON_KEY" ]; then
+            missing="${missing:+${missing}, }SUPABASE_ANON_KEY"
+          fi
+          if [ -n "$missing" ]; then
+            echo "::error::Missing required repository secret(s): ${missing}" >&2
+            exit 1
+          fi
+
+          http_code=$(curl -fsS --max-time 30 \
+            -o /dev/null \
+            -w '%{http_code}' \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            "${SUPABASE_URL%/}/rest/v1/notes?select=id&limit=1")
+
+          echo "Supabase keepalive succeeded (HTTP ${http_code})."

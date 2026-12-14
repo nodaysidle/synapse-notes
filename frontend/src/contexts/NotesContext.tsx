@@ -85,10 +85,17 @@ export function NotesProvider({ children }: { children: ReactNode }) {
   const { notebookId } = useSession()
   const [notes, setNotes] = useState<Note[]>([])
   const [status, setStatus] = useState<LoadStatus>('loading')
+  const statusRef = useRef<LoadStatus>('loading')
+  const updateStatus = useCallback((next: LoadStatus | ((current: LoadStatus) => LoadStatus)) => {
+    const resolved = typeof next === 'function' ? next(statusRef.current) : next
+    statusRef.current = resolved
+    setStatus(resolved)
+  }, [])
   const restarts = useRef(new Map<string, { count: number; at: number }>())
   // Notes deleted here. A list request already on its way must not bring one back.
   const forgotten = useRef(new Set<string>())
   const loadCount = useRef(0)
+  const inFlight = useRef(false)
   // Realtime events arrive faster than renders, so the latest list is also
   // held in a ref and every change goes through `commit`.
   const latest = useRef<Note[]>([])
@@ -99,43 +106,48 @@ export function NotesProvider({ children }: { children: ReactNode }) {
 
   const load = useCallback(async () => {
     const request = ++loadCount.current
-    const { data, error } = await supabase
-      .from('notes')
-      .select(NOTE_COLUMNS)
-      .eq('workspace_id', notebookId)
-      .order('created_at', { ascending: false })
-    // A newer request is on its way; its answer is the one to show.
-    if (request !== loadCount.current) return
-    if (error) {
-      console.error('Could not load notes:', error)
-      // Keep what is on screen; only an empty first load is an error state.
-      setStatus((current) => (current === 'ready' ? 'ready' : 'error'))
-      return
-    }
-    // Realtime may have delivered something newer while this was in flight.
-    const held = new Map(latest.current.map((note) => [note.id, note]))
-    const loaded = data
-      .filter((note) => !forgotten.current.has(note.id))
-      .map((note) => {
-        const current = held.get(note.id)
-        return current && isOlder(note.updated_at, current.updated_at) ? current : note
-      })
-    commit(loaded)
-    setStatus('ready')
+    inFlight.current = true
+    try {
+      const { data, error } = await supabase
+        .from('notes')
+        .select(NOTE_COLUMNS)
+        .eq('workspace_id', notebookId)
+        .order('created_at', { ascending: false })
+      // A newer request is on its way; its answer is the one to show.
+      if (request !== loadCount.current) return
+      if (error) {
+        console.error('Could not load notes:', error)
+        // Keep what is on screen; only an empty first load is an error state.
+        updateStatus((current) => (current === 'ready' ? 'ready' : 'error'))
+        return
+      }
+      // Realtime may have delivered something newer while this was in flight.
+      const held = new Map(latest.current.map((note) => [note.id, note]))
+      const loaded = data
+        .filter((note) => !forgotten.current.has(note.id))
+        .map((note) => {
+          const current = held.get(note.id)
+          return current && isOlder(note.updated_at, current.updated_at) ? current : note
+        })
+      commit(loaded)
+      updateStatus('ready')
 
-    // Pick up notes the server never started or never finished. A few tries,
-    // spaced out, so a note that cannot be processed is not asked for forever.
-    const now = Date.now()
-    for (const note of loaded) {
-      if (!needsRestart(note, now)) continue
-      const tried = restarts.current.get(note.id) ?? { count: 0, at: 0 }
-      if (tried.count >= MAX_RESTARTS || now - tried.at < RESTART_GAP_MS) continue
-      restarts.current.set(note.id, { count: tried.count + 1, at: now })
-      void startProcessing(note.id, note.transcript ? 'refresh' : 'full').catch((error: unknown) => {
-        console.error('Could not restart a waiting note:', error)
-      })
+      // Pick up notes the server never started or never finished. A few tries,
+      // spaced out, so a note that cannot be processed is not asked for forever.
+      const now = Date.now()
+      for (const note of loaded) {
+        if (!needsRestart(note, now)) continue
+        const tried = restarts.current.get(note.id) ?? { count: 0, at: 0 }
+        if (tried.count >= MAX_RESTARTS || now - tried.at < RESTART_GAP_MS) continue
+        restarts.current.set(note.id, { count: tried.count + 1, at: now })
+        void startProcessing(note.id, note.transcript ? 'refresh' : 'full').catch((error: unknown) => {
+          console.error('Could not restart a waiting note:', error)
+        })
+      }
+    } finally {
+      if (request === loadCount.current) inFlight.current = false
     }
-  }, [notebookId, commit])
+  }, [notebookId, commit, updateStatus])
 
   const forget = useCallback(
     (id: string) => {
@@ -146,7 +158,7 @@ export function NotesProvider({ children }: { children: ReactNode }) {
   )
 
   useEffect(() => {
-    setStatus('loading')
+    updateStatus('loading')
     void load()
 
     const onChange = (payload: RealtimePostgresChangesPayload<NoteRow>) => {
@@ -208,14 +220,29 @@ export function NotesProvider({ children }: { children: ReactNode }) {
       queued = now
     })
 
+    // Recover from an initial load failure once a fresh auth token arrives.
+    const {
+      data: { subscription: authSubscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (stopped) return
+      if (
+        (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') &&
+        statusRef.current === 'error' &&
+        !inFlight.current
+      ) {
+        void load()
+      }
+    })
+
     return () => {
       stopped = true
       if (channel) void supabase.removeChannel(channel)
       document.removeEventListener('visibilitychange', refresh)
       window.removeEventListener('online', refresh)
       unsubscribeQueue()
+      authSubscription.unsubscribe()
     }
-  }, [notebookId, load, commit, forget])
+  }, [notebookId, load, commit, forget, updateStatus])
 
   // Realtime normally reports each stage. This keeps progress moving if it does not.
   const anyInProgress = notes.some(isInProgress)
